@@ -42,10 +42,10 @@ library
   ghc-options: -Wall -Wcompat
   build-depends:
       base ==4.20.*
-    , bytestring
-    , http-types
-    , sec-edgar-api
-    , text
+    , bytestring ==0.12.*
+    , http-types ==0.12.*
+    , sec-edgar-api ==0.1.0.*
+    , text ==2.1.*
   default-language: Haskell2010
 
 executable sec-edgar-demo
@@ -59,13 +59,13 @@ executable sec-edgar-demo
   ghc-options: -Wall -Wcompat -threaded
   build-depends:
       base ==4.20.*
-    , brick
-    , sec-edgar-api
-    , sec-edgar-client
+    , brick ==2.9.*
+    , sec-edgar-api ==0.1.0.*
+    , sec-edgar-client ==0.1.0.*
     , sec-edgar-demo
-    , text
-    , vector
-    , vty
+    , text ==2.1.*
+    , vector ==0.13.*
+    , vty ==6.4.*
   default-language: Haskell2010
 
 test-suite spec
@@ -84,7 +84,7 @@ test-suite spec
   build-depends:
       base ==4.20.*
     , hspec
-    , sec-edgar-api
+    , sec-edgar-api ==0.1.0.*
     , sec-edgar-demo
-    , text
+    , text ==2.1.*
   default-language: Haskell2010

@@ -7,19 +7,29 @@ description: Explore a packaged filings sample or fetch recent submissions by CI
 category: Finance
 maintainer: Marek Dudek
 ghc-options: -Wall -Wcompat
-dependencies: [base >= 4.20 && < 4.21, text, sec-edgar-api]
+dependencies:
+  - base >= 4.20 && < 4.21
+  - text >= 2.1 && < 2.2
+  - sec-edgar-api == 0.1.0.*
 data-files: [fixtures/submissions.json]
 extra-source-files: [package.yaml, AGENTS.md, README.md, ci/verify.sh, ci/terminal_smoke.py, stack.yaml, stack.yaml.lock]
 library:
   source-dirs: src
   generated-other-modules: [Paths_sec_edgar_demo]
-  dependencies: [bytestring, http-types]
+  dependencies:
+    - bytestring >= 0.12 && < 0.13
+    - http-types >= 0.12 && < 0.13
 executables:
   sec-edgar-demo:
     main: Main.hs
     source-dirs: app
     ghc-options: -threaded
-    dependencies: [sec-edgar-demo, sec-edgar-client, brick, vty, vector]
+    dependencies:
+      - sec-edgar-demo
+      - sec-edgar-client == 0.1.0.*
+      - brick >= 2.9 && < 2.10
+      - vty >= 6.4 && < 6.5
+      - vector >= 0.13 && < 0.14
 tests:
   spec:
     main: Spec.hs
