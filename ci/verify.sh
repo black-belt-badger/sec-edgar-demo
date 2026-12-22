@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-stack test "$@" --lock-file error-on-write --ghc-options="-Wall -Wcompat -Werror"
+stack test "$@" --lock-file error-on-write --rerun-tests --ghc-options="-Wall -Wcompat -Werror"
 git diff --exit-code -- sec-edgar-demo.cabal stack.yaml.lock
-binary=$(stack exec "$@" -- which sec-edgar-demo)
+binary=$(stack exec "$@" --lock-file error-on-write -- which sec-edgar-demo)
 python3 ci/terminal_smoke.py "$binary"
-if env -u SEC_USER_AGENT "$binary" --live 829224; then
-  echo "Live mode accepted a missing user agent" >&2
-  exit 1
-fi
-stack sdist "$@" --lock-file error-on-write
+
+archive_dir=$(mktemp -d)
+trap 'rm -rf -- "$archive_dir"' EXIT
+stack sdist "$@" --lock-file error-on-write --tar-dir "$archive_dir"
+archives=("$archive_dir"/sec-edgar-demo-*.tar.gz)
+test "${#archives[@]}" -eq 1
+archive=${archives[0]}
+package_dir=$(basename "$archive" .tar.gz)
+tar -xOzf "$archive" "$package_dir/fixtures/submissions.json" | cmp fixtures/submissions.json -
+sha256sum "$archive"

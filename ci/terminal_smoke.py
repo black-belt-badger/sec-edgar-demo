@@ -9,14 +9,8 @@ import sys
 import termios
 import time
 
-master, slave = pty.openpty()
-fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 120, 0, 0))
-env = dict(os.environ, TERM="xterm-256color")
-env.pop("SEC_USER_AGENT", None)
-process = subprocess.Popen([sys.argv[1]], stdin=slave, stdout=slave, stderr=slave, env=env)
-os.close(slave)
+def wait_for(master, marker):
 
-def wait_for(marker):
     output = bytearray()
     deadline = time.monotonic() + 15
     while marker not in output:
@@ -25,15 +19,48 @@ def wait_for(marker):
             raise RuntimeError(f"Terminal did not show {marker!r}: {output[-1800:]!r}")
         output.extend(os.read(master, 8192))
 
-try:
-    wait_for(b"sbux-20250928.htm")
-    os.write(master, b"\x1b[B")
-    wait_for(b"20240929")
-    os.write(master, b"q")
-    if process.wait(timeout=5) != 0:
-        raise RuntimeError("Terminal exited unsuccessfully")
-finally:
-    if process.poll() is None:
-        process.kill()
-        process.wait()
-    os.close(master)
+
+def check_terminal(binary, env, steps, quit_key):
+    master, slave = pty.openpty()
+    try:
+        try:
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 120, 0, 0))
+            process = subprocess.Popen([binary], stdin=slave, stdout=slave, stderr=slave, env=env)
+        finally:
+            os.close(slave)
+
+        try:
+            wait_for(master, b"sbux-20250928.htm")
+            for key, document in steps:
+                os.write(master, key)
+                wait_for(master, document)
+            os.write(master, quit_key)
+            if process.wait(timeout=5) != 0:
+                raise RuntimeError(f"Terminal exited unsuccessfully after {quit_key!r}")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    finally:
+        os.close(master)
+
+
+def check_live_config(binary, env, cik, diagnostic):
+    result = subprocess.run([binary, "--live", cik], env=env, capture_output=True, timeout=5)
+    if result.returncode != 1 or diagnostic not in result.stderr:
+        raise RuntimeError(f"Expected {diagnostic!r}, got exit {result.returncode} and stderr {result.stderr!r}")
+
+
+def main(binary):
+    env = dict(os.environ, TERM="xterm-256color")
+    env.pop("SEC_USER_AGENT", None)
+    check_terminal(binary, env, [(b"\x1b[B", b"sbux-20240929.htm"), (b"\x1b[A", b"sbux-20250928.htm")], b"q")
+    check_terminal(binary, env, [], b"\x1b")
+    check_live_config(binary, env, "invalid", b"Expected a numeric CIK")
+    check_live_config(binary, env, "829224", b"Set SEC_USER_AGENT")
+    check_live_config(binary, dict(env, SEC_USER_AGENT=" "), "829224", b"Invalid SEC client configuration")
+    print("Terminal smoke passed (navigation, q/Esc and live-mode configuration)")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

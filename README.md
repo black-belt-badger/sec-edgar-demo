@@ -12,12 +12,12 @@ The sample uses `sec-edgar-api` to interpret a real submissions excerpt. To fetc
 stack run sec-edgar-demo -- --live 829224
 ```
 
-Live mode makes one submissions request using `sec-edgar-client`. Both modes use the same filing browser. The packaged sample comes from the [EDGAR fixture collection](https://github.com/black-belt-badger/sec-edgar-api/tree/cb32c33ccfde080b1c144e40c0ddd6d6418a5d0b/examples/responses).
+Live mode makes one recent-submissions request using `sec-edgar-client`. Both modes use the same filing browser. The packaged `fixtures/submissions.json` is the [Starbucks submissions excerpt](https://github.com/black-belt-badger/sec-edgar-api/blob/cb32c33ccfde080b1c144e40c0ddd6d6418a5d0b/examples/responses/submissions.json) captured on December 6, 2026 UTC. It preserves two 10-K rows and the historical-file reference from that response.
 
 ## Development
 
-Use Stack 3.11.1. The default compiler is GHC 9.10.3. CI also checks GHC 9.10.2 on Linux. Building requires read access to both private Git dependencies pinned in stack.yaml. The default demo and tests run without SEC access after the build dependencies are available.
+Use Stack 3.11.1 and GHC 9.10.3. CI also checks GHC 9.10.2 on Linux. Stack fetches both EDGAR dependencies from public HTTPS repositories using the commits in `stack.yaml` and the content in `stack.yaml.lock`. A fresh checkout builds without GitHub credentials or sibling checkouts. The demo’s default mode and its tests run offline once the build dependencies are available.
 
-Edit package.yaml and commit the generated Cabal descriptor. Run `bash ci/verify.sh` for strict compilation, discovered Hspec tests, terminal interaction, the live-mode configuration check and a source distribution. The terminal smoke test uses Python 3 and a Unix PTY. See [AGENTS.md](AGENTS.md) for the review workflow.
+Run `bash ci/verify.sh` before submitting changes. See the [contributor workflow](CONTRIBUTING.md) for the toolchain, locked dependencies and source archive rehearsal. The [filing finder and resumable archive requirements](https://github.com/black-belt-badger/sec-edgar-demo/issues/1) describe a future application.
 
 MIT licensed. Marek Dudek directed the project. OpenAI Codex wrote the initial implementation.
