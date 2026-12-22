@@ -22,8 +22,8 @@ The verifier checks the generated files, runs Hspec and uses a PTY to check sele
 
 | Package | Version | Public revision resolved by Stack |
 | --- | --- | --- |
-| `sec-edgar-api` | `0.1.0.0` | [`17deaa71d37513eb15e90f58d07a6979a3529796`](https://github.com/black-belt-badger/sec-edgar-api/commit/17deaa71d37513eb15e90f58d07a6979a3529796) |
-| `sec-edgar-client` | `0.1.0.0` | [`e8fd95e0fb2c0d21dd737d30f83e9cd6f04d1aca`](https://github.com/black-belt-badger/sec-edgar-client/commit/e8fd95e0fb2c0d21dd737d30f83e9cd6f04d1aca) |
+| `sec-edgar-api` | `0.1.0.0` | [`4904dc8c1c21a92f51cb18a9d3ae500de18754c8`](https://github.com/black-belt-badger/sec-edgar-api/commit/4904dc8c1c21a92f51cb18a9d3ae500de18754c8) |
+| `sec-edgar-client` | `0.1.0.0` | [`4e6e58420dbc2ca001f841c39d373b07a5be5aeb`](https://github.com/black-belt-badger/sec-edgar-client/commit/4e6e58420dbc2ca001f841c39d373b07a5be5aeb) |
 
 For source archive review, set `review_dir` to a new scratch directory outside the checkout. The fixture at `fixtures/submissions.json` has SHA-256 `f589e86103ddca761d0dec406f40eb94744719b45a3d12d59472f8febbb7b74f`. With GHC 9.10.3 on `PATH`, run the following from the checkout.
 
