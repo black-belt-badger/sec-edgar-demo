@@ -15,10 +15,13 @@ maintainer:     Marek Dudek
 license:        MIT
 license-file:   LICENSE
 build-type:     Simple
+tested-with:
+    GHC == 9.10.2, GHC == 9.10.3
 extra-source-files:
     package.yaml
     AGENTS.md
     README.md
+    CONTRIBUTING.md
     ci/verify.sh
     ci/terminal_smoke.py
     stack.yaml

@@ -6,13 +6,14 @@ synopsis: Browse SEC EDGAR filings in a Brick terminal
 description: Explore a packaged filings sample or fetch recent submissions by CIK.
 category: Finance
 maintainer: Marek Dudek
+tested-with: GHC == 9.10.2, GHC == 9.10.3
 ghc-options: -Wall -Wcompat
 dependencies:
   - base >= 4.20 && < 4.21
   - text >= 2.1 && < 2.2
   - sec-edgar-api == 0.1.0.*
 data-files: [fixtures/submissions.json]
-extra-source-files: [package.yaml, AGENTS.md, README.md, ci/verify.sh, ci/terminal_smoke.py, stack.yaml, stack.yaml.lock]
+extra-source-files: [package.yaml, AGENTS.md, README.md, CONTRIBUTING.md, ci/verify.sh, ci/terminal_smoke.py, stack.yaml, stack.yaml.lock]
 library:
   source-dirs: src
   generated-other-modules: [Paths_sec_edgar_demo]

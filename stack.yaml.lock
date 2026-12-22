@@ -5,26 +5,26 @@
 
 packages:
 - completed:
-    commit: 81ad3351a68aa9262f38645f0021eafb32f8b7ac
+    commit: 17deaa71d37513eb15e90f58d07a6979a3529796
     git: https://github.com/black-belt-badger/sec-edgar-api.git
     name: sec-edgar-api
     pantry-tree:
-      sha256: 672096799088a8c7d97f91dc22c252571730efee06e1ed87a49a45aba35fce74
-      size: 1546
+      sha256: a0563e3ebfed65d8ebf34e1fc13d6fda3b16a1891d7b9ae0d43fc9de096a4b5b
+      size: 2728
     version: 0.1.0.0
   original:
-    commit: 81ad3351a68aa9262f38645f0021eafb32f8b7ac
+    commit: 17deaa71d37513eb15e90f58d07a6979a3529796
     git: https://github.com/black-belt-badger/sec-edgar-api.git
 - completed:
-    commit: c4b3081d54b8090954e8fb824c3169343bcf0ee6
+    commit: e8fd95e0fb2c0d21dd737d30f83e9cd6f04d1aca
     git: https://github.com/black-belt-badger/sec-edgar-client.git
     name: sec-edgar-client
     pantry-tree:
-      sha256: 1a0e43b682f2bf72a666c2d7308a602b1c68321956dbddd9bae0b583c98b4c3b
-      size: 2518
+      sha256: 1aa277f597bd9162a537cb797dbeeebd97114978fdb110e223b824066fc56fe1
+      size: 4048
     version: 0.1.0.0
   original:
-    commit: c4b3081d54b8090954e8fb824c3169343bcf0ee6
+    commit: e8fd95e0fb2c0d21dd737d30f83e9cd6f04d1aca
     git: https://github.com/black-belt-badger/sec-edgar-client.git
 snapshots:
 - completed:

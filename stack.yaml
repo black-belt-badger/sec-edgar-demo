@@ -4,6 +4,6 @@ require-stack-version: "== 3.11.1"
 packages: [.]
 extra-deps:
   - git: https://github.com/black-belt-badger/sec-edgar-api.git
-    commit: 81ad3351a68aa9262f38645f0021eafb32f8b7ac
+    commit: 17deaa71d37513eb15e90f58d07a6979a3529796
   - git: https://github.com/black-belt-badger/sec-edgar-client.git
-    commit: c4b3081d54b8090954e8fb824c3169343bcf0ee6
+    commit: e8fd95e0fb2c0d21dd737d30f83e9cd6f04d1aca
