@@ -20,10 +20,13 @@ bash ci/verify.sh --system-ghc --compiler ghc-9.10.3
 
 The verifier checks the generated files, runs Hspec and uses a PTY to check selection in both directions and both quit keys. It exercises missing and invalid live configuration before any SEC request. It also checks the source archive’s fixture against the checkout and prints the archive SHA-256.
 
-| Package | Version | Public revision resolved by Stack |
+Stack resolves the two released packages from Hackage. The lock records the
+package descriptions and Pantry trees for those versions.
+
+| Package | Version | Published source SHA-256 |
 | --- | --- | --- |
-| `sec-edgar-api` | `0.1.0.0` | [`4904dc8c1c21a92f51cb18a9d3ae500de18754c8`](https://github.com/black-belt-badger/sec-edgar-api/commit/4904dc8c1c21a92f51cb18a9d3ae500de18754c8) |
-| `sec-edgar-client` | `0.1.0.0` | [`4e6e58420dbc2ca001f841c39d373b07a5be5aeb`](https://github.com/black-belt-badger/sec-edgar-client/commit/4e6e58420dbc2ca001f841c39d373b07a5be5aeb) |
+| [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0) | `0.1.0.0` | `7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f` |
+| [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.0.0) | `0.1.0.0` | `5afaf652d9fdf69831f6c9ba45e579044671cf1d38e7723d6c74c7b685ab3976` |
 
 For source archive review, set `review_dir` to a new scratch directory outside the checkout. The fixture at `fixtures/submissions.json` has SHA-256 `f589e86103ddca761d0dec406f40eb94744719b45a3d12d59472f8febbb7b74f`. With GHC 9.10.3 on `PATH`, run the following from the checkout.
 
@@ -44,4 +47,22 @@ tar -xzf "$archive" -C "$review_dir"
 )
 ```
 
-Verify both compiler jobs on the pull request without repository secrets. Once both libraries are indexed on Hackage, repeat verification with their exact published versions in a clean Stack plan, regenerate that plan’s lock and record the result. Demo publication has its own scope decision.
+For candidate verification, repeat the tests and smoke test from the
+unpacked Cabal archive using Cabal’s signed public index.
+
+```bash
+(
+  cd "$review_dir/sec-edgar-demo-0.1.0.0"
+  cabal update
+  cabal test all --enable-tests --test-show-details=direct
+  cabal build exe:sec-edgar-demo
+  binary=$(cabal list-bin exe:sec-edgar-demo)
+  cd "$review_dir"
+  sec_edgar_demo_datadir="$review_dir/sec-edgar-demo-0.1.0.0" \
+    python3 sec-edgar-demo-0.1.0.0/ci/terminal_smoke.py "$binary"
+)
+```
+
+Record the Cabal plan and confirm that both EDGAR sources came from the
+public index at version 0.1.0.0. Use the fixture in the candidate archive.
+Verify both compiler jobs on the pull request without repository secrets.
