@@ -16,8 +16,8 @@ Live mode makes one recent-submissions request using `sec-edgar-client`. Both mo
 
 ## Development
 
-Use Stack 3.11.1 and GHC 9.10.3. CI also checks GHC 9.10.2 on Linux. Stack fetches both EDGAR dependencies from public HTTPS repositories using the commits in `stack.yaml` and the content in `stack.yaml.lock`. A fresh checkout builds without GitHub credentials or sibling checkouts. The demo’s default mode and its tests run offline once the build dependencies are available.
+Use Stack 3.11.1 and GHC 9.10.3. CI also checks GHC 9.10.2 on Linux. Stack fetches EDGAR API and Client 0.1.0.0 from Hackage using the revisions in `stack.yaml` and the hashes in `stack.yaml.lock`. A fresh checkout builds without GitHub credentials or sibling checkouts. The demo’s default mode and its tests run offline once the build dependencies are available.
 
-Run `bash ci/verify.sh` before submitting changes. See the [contributor workflow](CONTRIBUTING.md) for the toolchain, locked dependencies and source archive rehearsal. In a Git checkout, the [offline archive requirements review](docs/archive-requirements.md) records the library gaps and proposed first increment for the [filing finder and resumable archive](https://github.com/black-belt-badger/sec-edgar-demo/issues/1).
+Run `bash ci/verify.sh` before submitting changes. See the [contributor workflow](https://github.com/black-belt-badger/sec-edgar-demo/blob/8ce0ae1f2c2003ba8d61a1462490c4987b6a030d/CONTRIBUTING.md) for the toolchain, locked dependencies and source archive rehearsal. In a Git checkout, the [offline archive requirements review](https://github.com/black-belt-badger/sec-edgar-demo/blob/779c515249f36c6b7c11a7ab3b859c03e08e144a/docs/archive-requirements.md) records the library gaps and proposed first increment for the [filing finder and resumable archive](https://github.com/black-belt-badger/sec-edgar-demo/issues/1).
 
 MIT licensed. Marek Dudek directed the project. OpenAI Codex wrote the initial implementation.
