@@ -1,68 +1,59 @@
 # Contributing to sec-edgar-demo
 
-The [README](README.md) describes the shipped browser. [Issue #2](https://github.com/black-belt-badger/sec-edgar-demo/issues/2) verifies that browser with the intended EDGAR library inputs. The [filing finder and resumable archive proposal](https://github.com/black-belt-badger/sec-edgar-demo/issues/1) can use this dependency and verification baseline as its requirements evolve.
+Start with the [working agreement](.agents/workflow-v1.md), the [browser guide](README.md) and the owning issue. Describe the caller, a successful example, a counterexample, scope and stopping point. Verify the numbered branch under GitHub Development before editing. See the [reviewer brief](.agents/agents/haskell-reviewer.md) for CLI, library and packaging checks and [AGENTS.md](AGENTS.md) for project conventions.
 
-## Haskell contributor defaults
+## Prerequisites
 
-- Use GHC 9.10.3 by default and put the selected compiler first on `PATH` when using `--system-ghc`. The demo verifies GHC 9.10.2 and 9.10.3 on Linux. Use Stack 3.11.1 with bundled Hpack 0.39.6 and LTS 24.67. Use cabal-install 3.16.1.0 to generate the independent Cabal source archive. The verifier uses Bash, Git, Python 3 with a Unix PTY, tar, gzip, `cmp` and `sha256sum`. On Debian and Ubuntu, install the standard C build tools, `libgmp-dev` and `zlib1g-dev` for dependency builds.
-- Treat `package.yaml` as canonical and commit the generated Cabal file. Use explicit package bounds and commit the Stack plan and its generated lock. Regenerate the lock through Stack when the plan changes. For unpublished dependencies, prefer public HTTPS URLs with full commit IDs. Builds may use a shared Stack cache. Keep credentials, sibling checkouts and build output out of source inputs.
-- Run the same verifier locally and in CI with warnings as errors, discovered Hspec tests and offline consumer checks. Keep CI permissions read-only where possible, pin actions to commits and key the build cache by compiler and dependency inputs. Review CI for the exact proposed commit before merging.
-- Start from the owning issue and acceptance criteria. Keep [agent instructions](AGENTS.md) short and link to user, contributor and requirements documentation. Keep test fixtures attributable and free of private contact information. Use recorded inputs or injected transports for automated tests, and record commands, versions, archive digests and outstanding checks in the PR.
+Use Stack 3.11.1 with bundled Hpack 0.39.6, LTS 24.67 and GHC 9.10.3 by default. CI also checks GHC 9.10.2 on Linux. For the independent installation use cabal-install 3.16.1.0 with GHC 9.10.3 on `PATH`. Install Bash, Git, Python 3.9 or newer with Unix PTY support, tar, gzip, `cmp` and `sha256sum`. On Debian and Ubuntu, install the standard C build tools, `libgmp-dev` and `zlib1g-dev`.
 
-## Verify the browser and release inputs
+Treat `package.yaml` as canonical. Commit the generated Cabal file, explicit bounds, Stack plan and generated lock. Regenerate the lock through Stack when the plan changes. For unpublished dependencies, prefer public HTTPS URLs with full commit IDs. Keep credentials, sibling checkouts and build output out of source inputs. Attribute fixtures and keep contact details out of tests and logs.
 
-From a clean checkout, run `bash ci/verify.sh`. For the CI matrix, put each compiler on `PATH` in turn and run the matching command.
+## Everyday checks
+
+Run from the checkout root. A shared Stack cache is fine.
+
+```bash
+bash ci/verify.sh
+```
+
+This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The terminal smoke opens the recorded Starbucks sample, selects the other filing and returns, quits with q and Esc and rejects three invalid live configurations before a request. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
+
+To reproduce the two Linux `verify` jobs, put each matching compiler first on `PATH` in turn.
 
 ```bash
 bash ci/verify.sh --system-ghc --compiler ghc-9.10.2
 bash ci/verify.sh --system-ghc --compiler ghc-9.10.3
 ```
 
-The verifier checks the generated files, runs Hspec and uses a PTY to check selection in both directions and both quit keys. It exercises missing and invalid live configuration before any SEC request. It also checks the source archive’s fixture against the checkout and prints the archive SHA-256.
+## Installed archive rehearsal
 
-Stack resolves the two released packages from Hackage. The lock records the
-package descriptions and Pantry trees for those versions.
+Run the same command as the Linux `installed` job from a clean Git checkout. Allow space for a fresh Cabal store and access to Hackage for the build.
+
+```bash
+python3 ci/verify_install.py
+```
+
+The check creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies the local tarball digest in the final install plan. The solver uses the index state pinned in the script. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
 
 | Package | Version | Published source SHA-256 |
 | --- | --- | --- |
 | [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0) | `0.1.0.0` | `7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f` |
 | [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.0.0) | `0.1.0.0` | `5afaf652d9fdf69831f6c9ba45e579044671cf1d38e7723d6c74c7b685ab3976` |
 
-For source archive review, set `review_dir` to a new scratch directory outside the checkout. The fixture at `fixtures/submissions.json` has SHA-256 `f589e86103ddca761d0dec406f40eb94744719b45a3d12d59472f8febbb7b74f`. With GHC 9.10.3 on `PATH`, run the following from the checkout.
+The archive’s PTY smoke runs the installed executable from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then removes only the disposable installed copies. Startup must now exit 1 and report the missing installed file on stderr. No test needs SEC access.
+
+On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and both executable outcomes. CI saves it as `installed-rehearsal`. Review all three jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
+
+Date results on the PR. Include the base and head, commands, tool versions, digests, selected revisions, CI run and attempt, failures and remaining gaps. If a result is uncertain, check the remote refs, existing PR and runs before retrying.
+
+## Release-only checks
+
+For an authorized release, repeat the rehearsal on the intended revision. Build the candidate with `cabal sdist` and compare its SHA-256 to the installed report. Inspect the file list, licence, package metadata, fixture provenance and public README links. Compare the Cabal and Stack archive contents. In a clean unpacking of the candidate run the following with GHC 9.10.3.
 
 ```bash
-cabal sdist --output-directory="$review_dir"
-archive="$review_dir/sec-edgar-demo-0.1.0.0.tar.gz"
-sha256sum "$archive"
-tar -tzf "$archive"
-tar -xOzf "$archive" sec-edgar-demo-0.1.0.0/fixtures/submissions.json \
-  | cmp fixtures/submissions.json -
-tar -xzf "$archive" -C "$review_dir"
-(
-  cd "$review_dir/sec-edgar-demo-0.1.0.0"
-  stack test --system-ghc --lock-file error-on-write --ghc-options='-Wall -Wcompat -Werror'
-  binary=$(stack exec --system-ghc --lock-file error-on-write -- which sec-edgar-demo)
-  cd "$review_dir"
-  python3 sec-edgar-demo-0.1.0.0/ci/terminal_smoke.py "$binary"
-)
+stack test --system-ghc --lock-file error-on-write --ghc-options='-Wall -Wcompat -Werror'
+cabal update
+cabal test all --enable-tests --test-show-details=direct
 ```
 
-For candidate verification, repeat the tests and smoke test from the
-unpacked Cabal archive using Cabal’s signed public index.
-
-```bash
-(
-  cd "$review_dir/sec-edgar-demo-0.1.0.0"
-  cabal update
-  cabal test all --enable-tests --test-show-details=direct
-  cabal build exe:sec-edgar-demo
-  binary=$(cabal list-bin exe:sec-edgar-demo)
-  cd "$review_dir"
-  sec_edgar_demo_datadir="$review_dir/sec-edgar-demo-0.1.0.0" \
-    python3 sec-edgar-demo-0.1.0.0/ci/terminal_smoke.py "$binary"
-)
-```
-
-Record the Cabal plan and confirm that both EDGAR sources came from the
-public index at version 0.1.0.0. Use the fixture in the candidate archive.
-Verify both compiler jobs on the pull request without repository secrets.
+Review the dependency plan and generated documentation. Confirm the landed commit and push checks on main. Candidate upload and publication each require an explicit owner decision. Record hosted artifact digests and outstanding downstream checks separately.
