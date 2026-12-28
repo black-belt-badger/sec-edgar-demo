@@ -67,14 +67,26 @@ def smoke(work, fixture, script):
     env = {"HOME": str(work / "home"), "LANG": "C.UTF-8"}
     subprocess.run([sys.executable, "-I", "-", binary], input=script, cwd=empty, env=env, check=True)
 
+    def run_offline(*args):
+        return subprocess.run([binary, *args], cwd=empty, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, start_new_session=True, timeout=5)
+
     # Cabal can install the data for more than one component in this disposable store.
     for path in installed:
+        path.write_bytes(b"{")
+    result = run_offline("--summary")
+    if result.returncode != 1 or result.stdout or b"InvalidJson" not in result.stderr:
+        sys.exit("Expected --summary to reject the malformed installed fixture")
+    print("Malformed installed sample rejected by --summary (empty stdout, exit 1)")
+
+    for path in installed:
         path.unlink()
-    result = subprocess.run([binary], cwd=empty, env=env, capture_output=True, timeout=5)
-    if (result.returncode != 1 or b"does not exist" not in result.stderr
-            or not any(bytes(path) in result.stderr for path in installed)):
-        sys.exit("Expected a visible missing-file error for the removed installed fixture")
-    print("Missing installed fixtures/submissions.json reported on stderr (exit 1)")
+    for args in ([], ["--summary"]):
+        result = run_offline(*args)
+        if (result.returncode != 1 or result.stdout or b"does not exist" not in result.stderr
+                or not any(bytes(path) in result.stderr for path in installed)):
+            sys.exit(f"Expected a visible missing-file error for {DEMO} {' '.join(args)}")
+    print("Browser and --summary reported missing fixtures/submissions.json on stderr (exit 1)")
 
 
 def rehearse(work, revision):
@@ -112,7 +124,9 @@ def rehearse(work, revision):
     smoke(work, fixture, script)
     return {"revision": revision, "archive": archive.name, "sha256": digest,
             "index-state": INDEX_STATE, "plan": plan, "terminal": "passed",
-            "missing-fixture": "reported on stderr, exit 1"}
+            "summary": "both recorded rows in source order, redirected stdout, exit 0",
+            "invalid-fixture": "--summary reported invalid JSON on stderr, exit 1",
+            "missing-fixture": "browser and --summary reported missing file on stderr, exit 1"}
 
 
 if __name__ == "__main__":

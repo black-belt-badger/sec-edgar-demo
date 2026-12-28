@@ -1,4 +1,4 @@
-"""Exercise the installed offline program through a real pseudo-terminal."""
+"""Exercise the offline program through pipes and a real pseudo-terminal."""
 import fcntl
 import os
 import pty
@@ -8,6 +8,26 @@ import subprocess
 import sys
 import termios
 import time
+
+
+def redirected(binary, *args):
+    return subprocess.run([binary, *args], env={"LANG": "C.UTF-8"},
+                          stdin=subprocess.DEVNULL, capture_output=True,
+                          start_new_session=True, timeout=5)
+
+
+def check_summary(binary):
+    help_text = redirected(binary, "--help")
+    if help_text.returncode != 0 or b"--summary" not in help_text.stdout:
+        raise RuntimeError("Expected --help to describe --summary")
+    expected = (b"10-K 2025-11-14 0000829224-25-000114\n"
+                b"10-K 2024-11-20 0000829224-24-000057\n")
+    result = redirected(binary, "--summary")
+    if result.returncode != 0 or result.stdout != expected or result.stderr:
+        raise RuntimeError(f"Expected both recorded filings on stdout, got exit {result.returncode} "
+                           f"and stdout {result.stdout!r}")
+    print("Redirected --summary passed (both filings in SEC order, empty stderr)")
+
 
 def wait_for(master, marker):
 
@@ -52,6 +72,7 @@ def check_live_config(binary, env, cik, diagnostic):
 
 
 def main(binary):
+    check_summary(binary)
     env = dict(os.environ, TERM="xterm-256color")
     env.pop("SEC_USER_AGENT", None)
     check_terminal(binary, env, [(b"\x1b[B", b"sbux-20240929.htm"), (b"\x1b[A", b"sbux-20250928.htm")], b"q")
