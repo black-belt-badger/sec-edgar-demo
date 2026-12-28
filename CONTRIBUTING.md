@@ -16,7 +16,7 @@ Run from the checkout root. A shared Stack cache is fine.
 bash ci/verify.sh
 ```
 
-This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The terminal smoke opens the recorded Starbucks sample, selects the other filing and returns, quits with q and Esc and rejects three invalid live configurations before a request. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
+This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The smoke test checks `--help` and captures `--summary` without a terminal or SEC credentials. It requires both recorded rows in order and empty stderr. The terminal smoke opens the recorded Starbucks sample, selects the other filing and returns, quits with q and Esc and rejects three invalid live configurations before a request. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
 
 To reproduce the two Linux `verify` jobs, put each matching compiler first on `PATH` in turn.
 
@@ -40,9 +40,9 @@ The check creates one Cabal source archive and installs it through a temporary p
 | [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0) | `0.1.0.0` | `7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f` |
 | [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.0.0) | `0.1.0.0` | `5afaf652d9fdf69831f6c9ba45e579044671cf1d38e7723d6c74c7b685ab3976` |
 
-The archive’s PTY smoke runs the installed executable from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then removes only the disposable installed copies. Startup must now exit 1 and report the missing installed file on stderr. No test needs SEC access.
+The archive’s smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. No test needs SEC access.
 
-On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and both executable outcomes. CI saves it as `installed-rehearsal`. Review all three jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
+On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and executable outcomes. CI saves it as `installed-rehearsal`. Review all three jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
 
 Date results on the PR. Include the base and head, commands, tool versions, digests, selected revisions, CI run and attempt, failures and remaining gaps. If a result is uncertain, check the remote refs, existing PR and runs before retrying.
 

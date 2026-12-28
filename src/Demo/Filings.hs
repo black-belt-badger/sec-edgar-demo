@@ -1,5 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
-module Demo.Filings (loadSample, decodeSample, filingDetails) where
+module Demo.Filings (loadSample, decodeSample, filingSummary, filingDetails) where
 
 import qualified Data.ByteString.Lazy as Bytes
 import Data.Text (Text)
@@ -18,6 +18,10 @@ decodeSample :: Bytes.ByteString -> Either String [Filing]
 decodeSample bytes = do
   cik <- maybe (Left "Invalid fixture CIK") Right (parseCik "829224")
   either (Left . show) Right (interpretResponse (prepareSubmissions cik) status200 bytes)
+
+-- | One plain-text row for the offline --summary command.
+filingSummary :: Filing -> Text
+filingSummary f = T.unwords [form f, T.pack (show (filedOn f)), accession f]
 
 filingDetails :: Filing -> [Text]
 filingDetails f =
