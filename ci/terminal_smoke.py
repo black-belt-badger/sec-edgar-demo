@@ -42,7 +42,15 @@ def check_output_failure(binary):
                                     stderr=subprocess.PIPE, timeout=5)
         if result.returncode != 1 or b"space left on device" not in result.stderr.lower():
             raise RuntimeError(f"Expected {option} to report an output failure, got {result!r}")
-    print("Redirected --summary and --help reported a full output device")
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as sink:
+            result = subprocess.run([binary, option], env={"LANG": "C.UTF-8"},
+                                    stdin=subprocess.DEVNULL, stdout=sink,
+                                    stderr=subprocess.PIPE, timeout=5)
+        if result.returncode != 1 or b"broken pipe" not in result.stderr.lower():
+            raise RuntimeError(f"Expected {option} to report a closed pipe, got {result!r}")
+    print("Redirected --summary and --help reported a full device and a closed pipe")
 
 
 def wait_for(master, marker):
