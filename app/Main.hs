@@ -16,14 +16,18 @@ import qualified SEC.Edgar.Client as Client
 import SEC.Edgar.Operations (prepareSubmissions)
 import System.Environment (getArgs, lookupEnv)
 import System.Exit (die)
+import System.IO (BufferMode(NoBuffering), hSetBuffering, stdout)
+import System.IO.Error (catchIOError)
 
 main :: IO ()
 main = getArgs >>= run
   where
     sample = loadSample >>= either die pure
     run [] = sample >>= browse "Starbucks · recorded sample"
-    run ["--summary"] = sample >>= mapM_ (TIO.putStrLn . filingSummary)
-    run ["--help"] = putStrLn usage
+    run ["--summary"] = do
+      rows <- sample
+      writeOutput (mapM_ (TIO.putStrLn . filingSummary) rows)
+    run ["--help"] = writeOutput (putStrLn usage)
     run ["--live", value] = do
       cik <- maybe (die "Expected a numeric CIK of up to ten digits.") pure (parseCik (T.pack value))
       agent <- lookupEnv "SEC_USER_AGENT" >>= maybe (die "Set SEC_USER_AGENT to your organization and contact email.") pure
@@ -34,6 +38,11 @@ main = getArgs >>= run
          <> "  Default     Browse recorded filings offline.\n"
          <> "  --summary   Print recorded filings offline (form, date, accession).\n"
          <> "  --live CIK  Browse recent filings using SEC_USER_AGENT."
+
+-- Catch a broken pipe before the runtime treats it as successful exit.
+-- An interrupt must not leave buffered output for shutdown to retry.
+writeOutput :: IO () -> IO ()
+writeOutput write = catchIOError (hSetBuffering stdout NoBuffering >> write) (die . show)
 
 browse :: T.Text -> [Filing] -> IO ()
 browse title filings = void $ defaultMain app (L.list () (Vec.fromList filings) 1)
