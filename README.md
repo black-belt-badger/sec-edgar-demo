@@ -19,7 +19,7 @@ Each line gives the form, filing date and accession number in the sample's origi
 10-K 2024-11-20 0000829224-24-000057
 ```
 
-The summary needs no terminal, network access or `SEC_USER_AGENT`. A missing or invalid sample produces a diagnostic on stderr and a nonzero exit status.
+The summary needs no terminal, network access or `SEC_USER_AGENT`. A missing or invalid sample or a failed output write produces a diagnostic on stderr and a nonzero exit status.
 
 The sample uses `sec-edgar-api` to interpret a real submissions excerpt. To fetch recent filings for another company, set `SEC_USER_AGENT` to your organization and contact email, then run:
 

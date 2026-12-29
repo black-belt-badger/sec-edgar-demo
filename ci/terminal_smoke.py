@@ -29,6 +29,22 @@ def check_summary(binary):
     print("Redirected --summary passed (both filings in SEC order, empty stderr)")
 
 
+def check_output_failure(binary):
+    # Linux /dev/full accepts the open but rejects a buffered write at flush.
+    if not os.path.exists("/dev/full"):
+        if sys.platform.startswith("linux"):
+            raise RuntimeError("Missing /dev/full for the output failure check")
+        return
+    for option in ("--summary", "--help"):
+        with open("/dev/full", "wb") as full:
+            result = subprocess.run([binary, option], env={"LANG": "C.UTF-8"},
+                                    stdin=subprocess.DEVNULL, stdout=full,
+                                    stderr=subprocess.PIPE, timeout=5)
+        if result.returncode != 1 or b"space left on device" not in result.stderr.lower():
+            raise RuntimeError(f"Expected {option} to report an output failure, got {result!r}")
+    print("Redirected --summary and --help reported a full output device")
+
+
 def wait_for(master, marker):
 
     output = bytearray()
@@ -73,6 +89,7 @@ def check_live_config(binary, env, cik, diagnostic):
 
 def main(binary):
     check_summary(binary)
+    check_output_failure(binary)
     env = dict(os.environ, TERM="xterm-256color")
     env.pop("SEC_USER_AGENT", None)
     check_terminal(binary, env, [(b"\x1b[B", b"sbux-20240929.htm"), (b"\x1b[A", b"sbux-20250928.htm")], b"q")

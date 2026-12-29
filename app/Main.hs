@@ -16,14 +16,17 @@ import qualified SEC.Edgar.Client as Client
 import SEC.Edgar.Operations (prepareSubmissions)
 import System.Environment (getArgs, lookupEnv)
 import System.Exit (die)
+import System.IO (hFlush, stdout)
 
 main :: IO ()
 main = getArgs >>= run
   where
     sample = loadSample >>= either die pure
     run [] = sample >>= browse "Starbucks · recorded sample"
-    run ["--summary"] = sample >>= mapM_ (TIO.putStrLn . filingSummary)
-    run ["--help"] = putStrLn usage
+    run ["--summary"] = do
+      sample >>= mapM_ (TIO.putStrLn . filingSummary)
+      hFlush stdout
+    run ["--help"] = putStrLn usage >> hFlush stdout
     run ["--live", value] = do
       cik <- maybe (die "Expected a numeric CIK of up to ten digits.") pure (parseCik (T.pack value))
       agent <- lookupEnv "SEC_USER_AGENT" >>= maybe (die "Set SEC_USER_AGENT to your organization and contact email.") pure
