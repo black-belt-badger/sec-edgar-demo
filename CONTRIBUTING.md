@@ -1,5 +1,7 @@
 # Contributing to sec-edgar-demo
 
+For a suspected security issue, [contact the maintainer privately](SECURITY.md) before posting logs or opening a public issue.
+
 Start with the [working agreement](.agents/workflow-v1.md), the [browser guide](README.md) and the owning issue. Describe the caller, a successful example, a counterexample, scope and stopping point. Verify the numbered branch under GitHub Development before editing. See the [reviewer brief](.agents/agents/haskell-reviewer.md) for CLI, library and packaging checks and [human decisions and agent reviews](AGENTS.md#human-decisions-and-agent-reviews) for approval authority and delegation.
 
 ## Prerequisites
