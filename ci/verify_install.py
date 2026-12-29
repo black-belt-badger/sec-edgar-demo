@@ -11,10 +11,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = "sec-edgar-demo"
-INDEX_STATE = "2026-12-23T20:56:35Z"
+INDEX_STATE = "2026-12-29T18:50:17Z"
 SOURCES = {
-    "sec-edgar-api": "7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f",
-    "sec-edgar-client": "5afaf652d9fdf69831f6c9ba45e579044671cf1d38e7723d6c74c7b685ab3976",
+    "sec-edgar-api": "b7dfbb9a7356b61af2e6fe3d8eb826d5d6ca5eb7880a7d76dc4d9d60d968e8e5",
+    "sec-edgar-client": "dce89d44bb17d4bd31f5f363b5f3eff046761d6b36336fe773fe965abc1fc58c",
 }
 
 
