@@ -18,6 +18,7 @@ extra-source-files:
   - AGENTS.md
   - README.md
   - CONTRIBUTING.md
+  - SECURITY.md
   - .agents/workflow-v1.md
   - .agents/agents/haskell-reviewer.md
   - ci/verify.sh
