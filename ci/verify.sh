@@ -12,9 +12,10 @@ if [[ ${1:-} == --archive-install ]]; then
   set -- --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
 fi
 stack test "$@" --lock-file error-on-write --rerun-tests --ghc-options="-Wall -Wcompat -Werror"
-git diff --exit-code -- sec-edgar-demo.cabal stack.yaml.lock
+git diff --exit-code -- sec-edgar-demo.cabal stack.yaml.lock ci/stack/9.12.5.yaml.lock ci/terminal/stack.yaml.lock
 binary=$(stack exec "$@" --lock-file error-on-write -- which sec-edgar-demo)
-python3 ci/terminal_smoke.py "$binary"
+stack exec "$@" --lock-file error-on-write -- bash ci/terminal-smoke.sh --self-test
+stack exec "$@" --lock-file error-on-write -- bash ci/terminal-smoke.sh "$binary"
 
 archive_dir=$(mktemp -d)
 trap 'rm -rf -- "$archive_dir"' EXIT
@@ -27,6 +28,7 @@ tar -xOzf "$archive" "$package_dir/fixtures/submissions.json" | cmp fixtures/sub
 sha256sum "$archive"
 
 if "$archive_install"; then
+  tool_cache=$(stack "$@" --lock-file error-on-write path --stack-root)
   tar -xzf "$archive" -C "$archive_dir"
   mkdir "$archive_dir/bin" "$archive_dir/empty"
   (
@@ -36,7 +38,7 @@ if "$archive_install"; then
   )
   (
     cd "$archive_dir/empty"
-    env -i HOME="$PWD" PATH="$PATH" LANG=C.UTF-8 \
-      python3 -I "$archive_dir/$package_dir/ci/terminal_smoke.py" "$archive_dir/bin/sec-edgar-demo"
+    env -i HOME="$PWD" PATH="$PATH" LANG=C.UTF-8 STACK_ROOT="$tool_cache" \
+      bash "$archive_dir/$package_dir/ci/terminal-smoke.sh" "$archive_dir/bin/sec-edgar-demo"
   )
 fi

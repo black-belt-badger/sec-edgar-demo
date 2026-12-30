@@ -31,7 +31,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ~/.stack/snapshots
-          key: edgar-demo-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'ci/stack/9.12.5.yaml.lock', 'package.yaml') }}
+          key: edgar-demo-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'ci/stack/9.12.5.yaml.lock', 'ci/terminal/stack.yaml.lock', 'package.yaml') }}
       - name: Verify executable, offline behavior and source archive
         env:
           GIT_TERMINAL_PROMPT: '0'
