@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ghc: ['9.10.2', '9.10.3']
+        ghc: ['9.10.2', '9.10.3', '9.12.5']
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -31,11 +31,16 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ~/.stack/snapshots
-          key: edgar-demo-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'package.yaml', 'ci/terminal/stack.yaml.lock') }}
+          key: edgar-demo-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'ci/stack/9.12.5.yaml.lock', 'ci/terminal/stack.yaml.lock', 'package.yaml') }}
       - name: Verify executable, offline behavior and source archive
         env:
           GIT_TERMINAL_PROMPT: '0'
-        run: bash ci/verify.sh --system-ghc --compiler ghc-${{ matrix.ghc }}
+        run: |
+          if [[ "${{ matrix.ghc }}" == '9.12.5' ]]; then
+            bash ci/verify.sh --archive-install
+          else
+            bash ci/verify.sh --system-ghc --compiler ghc-${{ matrix.ghc }}
+          fi
 
   installed:
     runs-on: ubuntu-24.04
