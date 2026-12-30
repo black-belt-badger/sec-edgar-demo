@@ -24,5 +24,13 @@ spec = describe "EDGAR submissions" $ do
         ["10-K filed 2025-11-14","Accession 0000829224-25-000114",
          "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"]
       _ -> expectationFailure "Expected a recorded filing"
+  it "shows the filer's archive URL for a legacy ownership filing" $ do
+    let sample = "{\"cik\":\"829224\",\"filings\":{\"recent\":{\
+                 \\"accessionNumber\":[\"0000017283-01-000271\"],\
+                 \\"form\":[\"SC 13G/A\"],\"filingDate\":[\"2001-02-12\"],\
+                 \\"primaryDocument\":[\"0001.txt\"]}}}"
+    fmap (map filingDetails) (decodeSample sample) `shouldBe` Right
+      [["SC 13G/A filed 2001-02-12", "Accession 0000017283-01-000271",
+        "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271-0001.txt"]]
   it "rejects a malformed response" $
     decodeSample "{" `shouldSatisfy` isLeft
