@@ -4,5 +4,5 @@ require-stack-version: "== 3.11.1"
 packages: [.]
 extra-deps:
 - git: https://github.com/black-belt-badger/haskell-verification-tools.git
-  commit: 9236c61a988a7542eb5fd4d6ca962902bc49cee9
+  commit: 559d7b307f89598ee5d077d6ce391d6541cc1c06
   subdirs: [interactive-process]
