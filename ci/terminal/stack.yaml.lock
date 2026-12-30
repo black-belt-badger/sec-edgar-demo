@@ -5,16 +5,16 @@
 
 packages:
 - completed:
-    commit: 9236c61a988a7542eb5fd4d6ca962902bc49cee9
+    commit: 559d7b307f89598ee5d077d6ce391d6541cc1c06
     git: https://github.com/black-belt-badger/haskell-verification-tools.git
     name: interactive-process
     pantry-tree:
-      sha256: d49350eb724b8749bf2dc427611a0c971f8c86d986af6e230ff1ff968886746b
-      size: 304
+      sha256: b1358ab77a599f1a23d15bc59f535cba40146ee7f9085c81339263131969f134
+      size: 361
     subdir: interactive-process
     version: 0.1.0.0
   original:
-    commit: 9236c61a988a7542eb5fd4d6ca962902bc49cee9
+    commit: 559d7b307f89598ee5d077d6ce391d6541cc1c06
     git: https://github.com/black-belt-badger/haskell-verification-tools.git
     subdir: interactive-process
 snapshots:
