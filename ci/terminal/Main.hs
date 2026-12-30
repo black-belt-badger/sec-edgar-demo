@@ -10,6 +10,7 @@ import qualified Data.ByteString as Bytes
 import qualified Data.ByteString.Char8 as Char8
 import Data.Char (toLower)
 import Data.IORef (newIORef, readIORef, writeIORef)
+import Data.List (isInfixOf)
 import Foreign.C.Error (Errno(..), eIO, throwErrnoIfMinus1_)
 import Foreign.C.Types (CInt(..))
 import GHC.IO.Exception (ioe_errno)
@@ -186,13 +187,15 @@ checkLifecycle :: IO ()
 checkLifecycle = do
   self <- getExecutablePath
   environment <- minimalEnv
-  let expectEnded mode expectedCode = do
+  let expectEnded mode expectedCode diagnostic = do
         (code, (seen, _)) <- terminal 5000000 environment self ["--peer", mode] (const (pure ())) $
           \master -> awaitMarker master "missing-marker"
+        let reportsTranscript message =
+              all (`isInfixOf` message) ["Terminal ended before", "missing-marker", diagnostic]
         require ("Unexpected " ++ mode ++ " PTY result: " ++ show (code, seen))
-          (code == expectedCode && either (const True) (const False) seen)
-  expectEnded "missing" ExitSuccess
-  expectEnded "early" (ExitFailure 17)
+          (code == expectedCode && either reportsTranscript (const False) seen)
+  expectEnded "missing" ExitSuccess "different screen"
+  expectEnded "early" (ExitFailure 17) "early diagnostic"
 
   (status, (ready, terminalOutput)) <-
     terminal 5000000 environment self ["--peer", "finish"] (const (pure ())) $ \master -> do
