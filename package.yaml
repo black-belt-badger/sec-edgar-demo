@@ -1,5 +1,5 @@
 name: sec-edgar-demo
-version: 0.1.0.0
+version: 0.1.1.0
 github: black-belt-badger/sec-edgar-demo
 license: MIT
 synopsis: Browse SEC EDGAR filings in a Brick terminal
@@ -11,8 +11,9 @@ ghc-options: -Wall -Wcompat
 dependencies:
   - base >= 4.20 && < 4.21
   - text >= 2.1 && < 2.2
-  - sec-edgar-api == 0.1.0.*
+  - sec-edgar-api == 0.1.1.*
 data-files: [fixtures/submissions.json]
+extra-doc-files: [CHANGELOG.md]
 extra-source-files:
   - package.yaml
   - AGENTS.md
@@ -39,7 +40,7 @@ executables:
     ghc-options: -threaded
     dependencies:
       - sec-edgar-demo
-      - sec-edgar-client == 0.1.0.*
+      - sec-edgar-client == 0.1.1.*
       - brick >= 2.9 && < 2.10
       - vty >= 6.4 && < 6.5
       - vector >= 0.13 && < 0.14

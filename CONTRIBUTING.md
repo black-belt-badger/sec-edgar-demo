@@ -35,12 +35,12 @@ Run the same command as the Linux `installed` job from a clean Git checkout. All
 python3 ci/verify_install.py
 ```
 
-The check creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies the local tarball digest in the final install plan. The solver uses the index state pinned in the script. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
+The check creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies the local tarball digest in the final install plan. The solver uses the signed Hackage index at `2026-12-29T18:50:17Z`, which includes both 0.1.1.0 releases. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
 
 | Package | Version | Published source SHA-256 |
 | --- | --- | --- |
-| [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.0.0) | `0.1.0.0` | `7a48265db0a9e1fa432a58925b8cb22d69418c79848a031af5cd3854f4d9904f` |
-| [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.0.0) | `0.1.0.0` | `5afaf652d9fdf69831f6c9ba45e579044671cf1d38e7723d6c74c7b685ab3976` |
+| [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.1.0) | `0.1.1.0` | `b7dfbb9a7356b61af2e6fe3d8eb826d5d6ca5eb7880a7d76dc4d9d60d968e8e5` |
+| [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.1.0) | `0.1.1.0` | `dce89d44bb17d4bd31f5f363b5f3eff046761d6b36336fe773fe965abc1fc58c` |
 
 The archive’s smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. No test needs SEC access.
 
