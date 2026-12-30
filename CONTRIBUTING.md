@@ -39,6 +39,26 @@ Client 0.1.1.0 at revision zero. The archive install check also extracts
 the generated Stack source archive, builds its Haddock, and runs its
 installed summary and terminal checks from an empty directory.
 
+## Check the Python inventory
+
+With GHC 9.10.3 and cabal-install 3.16.1.0 on `PATH`, run this check from a
+clean checkout or stage all intended changes first.
+
+```bash
+bash ci/python-guard.sh
+```
+
+The [pinned guard](ci/python-guard/stack.yaml) checks the Git index and freshly
+built Cabal and Stack source distributions against the
+[empty baseline](.python-guard.jsonl). The check prints each archive's digest
+and the counts for all three inputs. Package commands read the working tree,
+so keep it in sync with the index when checking a change.
+
+The GHC 9.10.3 CI job compares PRs with the PR base, pushes with the previous
+main tip, and manual runs with fetched main. Locally the check uses HEAD
+unless `PYTHON_GUARD_BASE` names a fetched full commit ID. Initial adoption
+requires the reviewed empty baseline when comparing with the pre-guard tip.
+
 ## Installed archive rehearsal
 
 Run the same command as the Linux `installed` job from a clean Git checkout. Allow space for a fresh Cabal store and access to Hackage for the build.
