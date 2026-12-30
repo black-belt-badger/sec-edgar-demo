@@ -6,10 +6,10 @@ synopsis: Browse SEC EDGAR filings in a Brick terminal
 description: Explore a packaged filings sample or fetch recent submissions by CIK.
 category: Finance
 maintainer: Marek Dudek
-tested-with: GHC == 9.10.2, GHC == 9.10.3
+tested-with: GHC == 9.10.2, GHC == 9.10.3, GHC == 9.12.5
 ghc-options: -Wall -Wcompat
 dependencies:
-  - base >= 4.20 && < 4.21
+  - base >= 4.20 && < 4.22
   - text >= 2.1 && < 2.2
   - sec-edgar-api == 0.1.1.*
 data-files: [fixtures/submissions.json]
@@ -28,6 +28,8 @@ extra-source-files:
   - ci/verify-install.sh
   - ci/install/stack.yaml
   - ci/install/stack.yaml.lock
+  - ci/stack/9.12.5.yaml
+  - ci/stack/9.12.5.yaml.lock
   - stack.yaml
   - stack.yaml.lock
 library:
@@ -44,8 +46,8 @@ executables:
     dependencies:
       - sec-edgar-demo
       - sec-edgar-client == 0.1.1.*
-      - brick >= 2.9 && < 2.10
-      - vty >= 6.4 && < 6.5
+      - brick ^>= 2.9 || ^>= 3.1
+      - vty ^>= 6.4 || ^>= 6.7
       - vector >= 0.13 && < 0.14
 tests:
   spec:
