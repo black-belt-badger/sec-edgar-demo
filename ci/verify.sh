@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 stack test "$@" --lock-file error-on-write --rerun-tests --ghc-options="-Wall -Wcompat -Werror"
 git diff --exit-code -- sec-edgar-demo.cabal stack.yaml.lock
 binary=$(stack exec "$@" --lock-file error-on-write -- which sec-edgar-demo)
-python3 ci/terminal_smoke.py "$binary"
+stack exec "$@" --lock-file error-on-write -- bash ci/terminal-smoke.sh --self-test
+stack exec "$@" --lock-file error-on-write -- bash ci/terminal-smoke.sh "$binary"
 
 archive_dir=$(mktemp -d)
 trap 'rm -rf -- "$archive_dir"' EXIT

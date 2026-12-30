@@ -19,7 +19,7 @@ import System.Directory
   )
 import System.Environment (getArgs, getEnv)
 import System.Exit (ExitCode(..), die)
-import System.FilePath ((</>))
+import System.FilePath ((</>), takeDirectory)
 import System.IO (IOMode(WriteMode), hFlush, stdout, withBinaryFile)
 import System.IO.Error (ioeGetErrorString, isDoesNotExistError, tryIOError)
 import System.Posix.Temp (mkdtemp)
@@ -41,9 +41,14 @@ demo = "sec-edgar-demo"
 indexState :: String
 indexState = "2026-12-29T18:50:17Z"
 
-fixturePath, smokePath :: FilePath
+fixturePath :: FilePath
 fixturePath = "fixtures/submissions.json"
-smokePath = "ci/terminal_smoke.py"
+
+terminalFiles :: [FilePath]
+terminalFiles =
+  [ "ci/terminal-smoke.sh", "ci/terminal/Main.hs", "ci/terminal/terminal.c"
+  , "ci/terminal/sec-edgar-terminal-smoke.cabal", "ci/terminal/stack.yaml", "ci/terminal/stack.yaml.lock"
+  ]
 
 secureRepo :: String
 secureRepo = "https://hackage.haskell.org/"
@@ -105,6 +110,7 @@ installedRehearsal = do
 rehearse :: FilePath -> FilePath -> String -> IO Value
 rehearse root work revision = do
   path <- getEnv "PATH"
+  stackRoot <- reverse . dropWhile (== '\n') . reverse <$> readProcess "stack" ["path", "--stack-root"] ""
   let home = work </> "home"
       cabal = work </> "cabal"
       output = work </> "bin"
@@ -132,7 +138,11 @@ rehearse root work revision = do
   hFlush stdout
 
   fixture <- archiveMember root work archive prefix fixturePath "archive-fixture"
-  script <- archiveMember root work archive prefix smokePath "terminal_smoke.py"
+  let terminalSource = "terminal-source"
+  forM_ terminalFiles $ \file -> do
+    let destination = terminalSource </> file
+    createDirectoryIfMissing True (takeDirectory (work </> destination))
+    void (archiveMember root work archive prefix file destination)
   lock <- archiveMember root work archive prefix "stack.yaml.lock" "archive-lock"
   fixtures <- Bytes.readFile fixture
   apiDescriptor <- descriptorPin lock apiRelease
@@ -164,7 +174,7 @@ rehearse root work revision = do
   putStrLn ("sec-edgar-client@rev:0 Cabal SHA-256 " ++ show clientDescriptor)
 
   verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor clientDescriptor
-  verifySmoke work path executable script installed fixtures
+  verifySmoke work path stackRoot executable (work </> terminalSource </> "ci/terminal-smoke.sh") installed fixtures
   reportPlan <- either fail pure (eitherDecodeStrict' rawPlan)
   pure (object
     ["revision" .= revision, "archive" .= archiveName, "sha256" .= show archiveHash,
@@ -267,8 +277,8 @@ reject diagnostic action = do
     Left err -> diagnostic `isInfixOf` ioeGetErrorString err
     Right () -> False
 
-verifySmoke :: FilePath -> String -> FilePath -> FilePath -> [FilePath] -> Bytes.ByteString -> IO ()
-verifySmoke work path executable script installed fixture = do
+verifySmoke :: FilePath -> String -> FilePath -> FilePath -> FilePath -> [FilePath] -> Bytes.ByteString -> IO ()
+verifySmoke work path stackRoot executable script installed fixture = do
   let empty = work </> "empty"
       offline = [("HOME", work </> "home"), ("LANG", "C.UTF-8")]
       fixtureHash = sha256 fixture
@@ -283,7 +293,8 @@ verifySmoke work path executable script installed fixture = do
           _ -> False
   createDirectory empty
   checkFixtures
-  runChecked empty (("PATH", path) : offline) "python3" ["-I", script, executable]
+  runChecked empty (("PATH", path) : ("STACK_ROOT", stackRoot) : ("TMPDIR", work) : offline)
+    "bash" [script, executable]
   mapM_ (`Bytes.writeFile` "{") installed
   reject "file digest mismatch" checkFixtures
   expectFailure ["--summary"] ("InvalidJson" `isInfixOf`)

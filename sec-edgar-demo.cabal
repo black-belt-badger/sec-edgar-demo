@@ -26,7 +26,12 @@ extra-source-files:
     .agents/workflow-v1.md
     .agents/agents/haskell-reviewer.md
     ci/verify.sh
-    ci/terminal_smoke.py
+    ci/terminal-smoke.sh
+    ci/terminal/Main.hs
+    ci/terminal/terminal.c
+    ci/terminal/sec-edgar-terminal-smoke.cabal
+    ci/terminal/stack.yaml
+    ci/terminal/stack.yaml.lock
     ci/VerifyInstall.hs
     ci/verify-install.sh
     ci/install/stack.yaml
