@@ -39,7 +39,7 @@ demo :: String
 demo = "sec-edgar-demo"
 
 indexState :: String
-indexState = "2026-12-30T16:27:51Z"
+indexState = "2026-12-30T20:45:55Z"
 
 fixturePath :: FilePath
 fixturePath = "fixtures/submissions.json"
@@ -57,14 +57,14 @@ data Release = Release
   { releaseName :: String, releaseVersion :: String, releaseDigest :: SHA256 }
 
 release :: String -> String -> Release
-release name digest = Release name "0.1.2.0"
+release name digest = Release name "0.1.3.0"
   (maybe (error ("Invalid release digest: " ++ name)) id (parseSHA256 digest))
 
 apiRelease, clientRelease :: Release
 apiRelease = release "sec-edgar-api"
-  "477e5a0e93578f75c250f750c87a59882895a37121f853e08b2039d99e104d24"
+  "9172111b064d5c3c762634e81c3ddc06e2256e19f08bc7ac5cfc6b5515eb9a82"
 clientRelease = release "sec-edgar-client"
-  "07dfa75afe40145b24de9555255bd5ba3f3ae802f52ebefcfd186fd005fcc833"
+  "91575975116c94880572a82ab9cc03131cf081ea0981c133db71397dc0624ea5"
 
 main :: IO ()
 main = do

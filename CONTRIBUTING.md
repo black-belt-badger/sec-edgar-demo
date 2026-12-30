@@ -35,7 +35,7 @@ bash ci/verify.sh --archive-install
 ```
 
 The opt-in plan uses Brick 3.1, Vty 6.7 and the indexed SEC/EDGAR API and
-Client 0.1.2.0 at revision zero. The archive install check also extracts
+Client 0.1.3.0 at revision zero. The archive install check also extracts
 the generated Stack source archive, builds its Haddock, and runs its
 installed summary and terminal checks from an empty directory.
 
@@ -67,12 +67,12 @@ Run the same command as the Linux `installed` job from a clean Git checkout. All
 bash ci/verify-install.sh
 ```
 
-The Haskell driver builds with the pinned Stack plan at `ci/install/stack.yaml`. It creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies both Demo units against the same archive path and digest, checks their dependency edges and installed receipts, and verifies that the staged executable matches the planned binary. The solver uses the signed Hackage index at `2026-12-30T16:27:51Z`, which includes both 0.1.2.0 releases. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
+The Haskell driver builds with the pinned Stack plan at `ci/install/stack.yaml`. It creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies both Demo units against the same archive path and digest, checks their dependency edges and installed receipts, and verifies that the staged executable matches the planned binary. The solver uses the signed Hackage index at `2026-12-30T20:45:55Z`, which includes both 0.1.3.0 releases. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
 
 | Package | Version | Published source SHA-256 |
 | --- | --- | --- |
-| [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.2.0) | `0.1.2.0` | `477e5a0e93578f75c250f750c87a59882895a37121f853e08b2039d99e104d24` |
-| [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.2.0) | `0.1.2.0` | `07dfa75afe40145b24de9555255bd5ba3f3ae802f52ebefcfd186fd005fcc833` |
+| [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0) | `0.1.3.0` | `9172111b064d5c3c762634e81c3ddc06e2256e19f08bc7ac5cfc6b5515eb9a82` |
+| [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.3.0) | `0.1.3.0` | `91575975116c94880572a82ab9cc03131cf081ea0981c133db71397dc0624ea5` |
 
 The checker also rejects a substituted archive path, a changed source digest and a changed package description in the recorded plan. The archived Haskell terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. No test needs SEC access.
 
