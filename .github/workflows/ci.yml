@@ -22,16 +22,29 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          fetch-depth: ${{ matrix.ghc == '9.10.3' && '0' || '1' }}
       - uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d
         with:
           ghc-version: ${{ matrix.ghc }}
+          cabal-version: '3.16.1.0'
           enable-stack: true
           stack-version: '3.11.1'
           cabal-update: false
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ~/.stack/snapshots
-          key: edgar-demo-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'ci/stack/9.12.5.yaml.lock', 'ci/terminal/stack.yaml.lock', 'package.yaml') }}
+          key: edgar-demo-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'ci/stack/9.12.5.yaml.lock', 'ci/terminal/stack.yaml.lock', 'package.yaml') }}${{ matrix.ghc == '9.10.3' && hashFiles('ci/python-guard/stack.yaml', 'ci/python-guard/stack.yaml.lock') || '' }}
+      - name: Check the Python inventory
+        if: matrix.ghc == '9.10.3'
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          PYTHON_GUARD_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            export PYTHON_GUARD_BASE
+            PYTHON_GUARD_BASE=$(git rev-parse --verify refs/remotes/origin/main)
+          fi
+          bash ci/python-guard.sh
       - name: Verify executable, offline behavior and source archive
         env:
           GIT_TERMINAL_PROMPT: '0'
