@@ -143,11 +143,16 @@ rehearse root work revision = do
   runCabal work ["install", "exe:" ++ demo, "-j4", "--index-state=" ++ indexState,
                  "--builddir=" ++ build, "--install-method=copy", "--installdir=" ++ output]
 
+  -- Cabal v2-install copies the project's tarball into its build directory.
+  -- Bind the plan to that exact staged path and to the digest computed before installation.
+  let stagedArchive = build </> "sdist" </> archiveName
+  stagedPath <- verifyFile stagedArchive archiveHash
+  require "Cabal source archive must resolve to its staging path" (stagedPath == stagedArchive)
   rawPlan <- Bytes.readFile planPath
   plan <- either fail pure (decodePlan rawPlan)
   require "Install plan must use GHC 9.10.3" (compilerId plan == "ghc-9.10.3")
   (demoLib, demoExe, exe, api, client, internal) <-
-    checkPlan plan archive version archiveHash apiDescriptor clientDescriptor
+    checkPlan plan stagedArchive version archiveHash apiDescriptor clientDescriptor
   let store = cabal </> "store" </> (compilerId plan ++ "-" ++ compilerAbi plan)
       executable = output </> demo
       installed = [store </> unitId unit </> "share" </> fixturePath | unit <- [demoLib, demoExe]]
@@ -158,7 +163,7 @@ rehearse root work revision = do
   putStrLn ("sec-edgar-api@rev:0 Cabal SHA-256 " ++ show apiDescriptor)
   putStrLn ("sec-edgar-client@rev:0 Cabal SHA-256 " ++ show clientDescriptor)
 
-  verifyPlanControls work rawPlan archive version archiveHash apiDescriptor clientDescriptor
+  verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor clientDescriptor
   verifySmoke work path executable script installed fixtures
   reportPlan <- either fail pure (eitherDecodeStrict' rawPlan)
   pure (object
@@ -226,7 +231,7 @@ checkPlan plan archive version archiveHash apiDescriptor clientDescriptor = do
   pure (lib, exe, exeComponent, api, client, internal)
 
 verifyPlanControls :: FilePath -> Bytes.ByteString -> FilePath -> String -> SHA256 -> SHA256 -> SHA256 -> IO ()
-verifyPlanControls work rawPlan archive version archiveHash apiDescriptor clientDescriptor = do
+verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor clientDescriptor = do
   value <- either fail pure (eitherDecodeStrict' rawPlan)
   let substitute name update tree = case tree of
         Object fields -> Object (adjust "install-plan" (editRows name update) fields)
