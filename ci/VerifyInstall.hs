@@ -171,10 +171,11 @@ rehearse root work revision = do
 
 archiveMember :: FilePath -> FilePath -> FilePath -> String -> FilePath -> FilePath -> IO FilePath
 archiveMember root work archive prefix member filename = do
+  pathEnv <- getEnv "PATH"
   let path = work </> filename
   withBinaryFile path WriteMode $ \handle ->
     withCreateProcess ((proc "tar" ["-xOzf", archive, prefix </> member])
-      { std_out = UseHandle handle }) $ \_ _ _ child -> do
+      { std_out = UseHandle handle, env = Just [("PATH", pathEnv), ("LANG", "C.UTF-8")] }) $ \_ _ _ child -> do
         status <- waitForProcess child
         require ("Could not read " ++ member ++ " from the archive") (status == ExitSuccess)
   expected <- sha256 <$> Bytes.readFile (root </> member)
