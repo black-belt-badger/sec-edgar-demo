@@ -6,7 +6,7 @@ Start with the [working agreement](.agents/workflow-v1.md), the [browser guide](
 
 ## Prerequisites
 
-Use Stack 3.11.1 with bundled Hpack 0.39.6, LTS 24.67 and GHC 9.10.3 by default. CI also checks GHC 9.10.2 on Linux. For the independent installation use cabal-install 3.16.1.0 with GHC 9.10.3 on `PATH`. Install Bash, Git, Python 3.9 or newer with Unix PTY support, tar, gzip, `cmp` and `sha256sum`. On Debian and Ubuntu, install the standard C build tools, `libgmp-dev` and `zlib1g-dev`.
+Use Stack 3.11.1 with bundled Hpack 0.39.6, LTS 24.67 and GHC 9.10.3 by default. CI also checks GHC 9.10.2 and 9.12.5 on Linux. For the independent installation use cabal-install 3.16.1.0 with GHC 9.10.3 on `PATH`. Install Bash, Git, Python 3.9 or newer with Unix PTY support, tar, gzip, `cmp` and `sha256sum`. On Debian and Ubuntu, install the standard C build tools, `libgmp-dev` and `zlib1g-dev`.
 
 Treat `package.yaml` as canonical. Commit the generated Cabal file, explicit bounds, Stack plan and generated lock. Regenerate the lock through Stack when the plan changes. For unpublished dependencies, prefer public HTTPS URLs with full commit IDs. Keep credentials, sibling checkouts and build output out of source inputs. Attribute fixtures and keep contact details out of tests and logs.
 
@@ -20,12 +20,22 @@ bash ci/verify.sh
 
 This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The smoke test checks `--help` and captures `--summary` without a terminal or SEC credentials. It requires both recorded rows in order and empty stderr. The terminal smoke opens the recorded Starbucks sample, selects the other filing and returns, quits with q and Esc and rejects three invalid live configurations before a request. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
 
-To reproduce the two Linux `verify` jobs, put each matching compiler first on `PATH` in turn.
+To reproduce the LTS 24.67 Linux `verify` jobs, put each matching compiler first on `PATH` in turn.
 
 ```bash
 bash ci/verify.sh --system-ghc --compiler ghc-9.10.2
 bash ci/verify.sh --system-ghc --compiler ghc-9.10.3
 ```
+
+For the locked [LTS 25.3 plan](ci/stack/9.12.5.yaml), put GHC 9.12.5 first
+on `PATH` and run the same tests and terminal smoke check explicitly.
+
+```bash
+bash ci/verify.sh --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
+```
+
+The opt-in plan uses Brick 3.1, Vty 6.7 and the indexed SEC/EDGAR API and
+Client 0.1.1.0 at revision zero.
 
 ## Installed archive rehearsal
 
@@ -44,7 +54,7 @@ The Haskell driver builds with the pinned Stack plan at `ci/install/stack.yaml`.
 
 The checker also rejects a substituted archive path, a changed source digest and a changed package description in the recorded plan. The archive’s Python terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. No test needs SEC access.
 
-On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and executable outcomes. CI saves it as `installed-rehearsal`. Review all three jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
+On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and executable outcomes. CI saves it as `installed-rehearsal`. Review all jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
 
 Date results on the PR. Include the base and head, commands, tool versions, digests, selected revisions, CI run and attempt, failures and remaining gaps. If a result is uncertain, check the remote refs, existing PR and runs before retrying.
 
