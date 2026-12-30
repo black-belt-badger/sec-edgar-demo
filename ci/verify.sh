@@ -3,8 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 archive_install=false
 if [[ ${1:-} == --archive-install ]]; then
+  if [[ $# -ne 1 ]]; then
+    printf '%s\n' 'Usage: bash ci/verify.sh --archive-install' >&2
+    exit 2
+  fi
   archive_install=true
-  shift
+  # The same relative path selects the packaged plan after extraction.
+  set -- --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
 fi
 stack test "$@" --lock-file error-on-write --rerun-tests --ghc-options="-Wall -Wcompat -Werror"
 git diff --exit-code -- sec-edgar-demo.cabal stack.yaml.lock
