@@ -11,7 +11,7 @@ ghc-options: -Wall -Wcompat
 dependencies:
   - base >= 4.20 && < 4.22
   - text >= 2.1 && < 2.2
-  - sec-edgar-api == 0.1.2.*
+  - sec-edgar-api == 0.1.3.*
 data-files: [fixtures/submissions.json]
 extra-doc-files: [CHANGELOG.md]
 extra-source-files:
@@ -50,7 +50,7 @@ executables:
     ghc-options: -threaded
     dependencies:
       - sec-edgar-demo
-      - sec-edgar-client == 0.1.2.*
+      - sec-edgar-client == 0.1.3.*
       - brick ^>= 2.9 || ^>= 3.1
       - vty ^>= 6.4 || ^>= 6.7
       - vector >= 0.13 && < 0.14
