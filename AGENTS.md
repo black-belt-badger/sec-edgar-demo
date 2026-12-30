@@ -10,16 +10,20 @@ Treat package.yaml as canonical and commit the generated Cabal file and Stack lo
 
 ## Human decisions and agent reviews
 
-Demo follows the [SEC/EDGAR API ownership guidance](https://github.com/black-belt-badger/sec-edgar-api/blob/11552b5039c11173ec15cb0d4bfe1de8b547ff5d/.agents/HARNESS.md#human-decisions-and-agent-reviews).
-Marek is the sole human maintainer and holds approval authority. Record his
-decision, scope and stopping point on the owning issue. Agents may investigate,
-implement and test within that scope. Return to Marek if the requirement,
-risk, scope or decision owner changes. Starting or resuming parked work,
-running hosted checks, merging and publishing each require his authorization.
-When Marek asks for a green draft PR, hand him the draft once CI passes.
+Follow the [BBB maintainer
+policy](https://github.com/black-belt-badger/black-belt-badger/blob/main/docs/maintainer-policy.md).
+The maintainer holds approval authority for this repository. Use the owning
+issue to reach the maintainer and record the decision, scope and stopping point.
+Agents may investigate, implement and test within that scope. Return to the
+maintainer if the requirement, risk, scope or decision owner changes. Starting
+or resuming parked work, running hosted checks, merging and publishing each
+require maintainer authorization. When the maintainer requests a green draft PR,
+hand back the draft once CI passes.
 
-Independent reviews supply technical evidence for Marek's decision. Follow
-the [Demo reviewer brief](.agents/agents/haskell-reviewer.md). When contract
+An independent reviewer did not author the change. A technical verdict applies
+to the recorded revision and supplies evidence for the maintainer’s decision.
+Follow the [Demo reviewer brief](.agents/agents/haskell-reviewer.md). When
+contract
 and failure reviews are required, use distinct reviewers on the same candidate
 and dependency pins. Link the owning decision from the PR and record the
 base and tested head, each reviewer's identity and role, verdict, commands or
@@ -28,7 +32,9 @@ inputs change. For an installed browser claim, identify the Demo archive by
 digest, record the API and Client sources resolved in the Cabal plan, and
 report what the installed summary and terminal checks observed offline.
 
-Marek has delegated no approvals. When a contributor joins, record their
-name and role here. Link Marek's dated decision on the owning issue and
-specify the person, projects, permitted decisions, limits and decisions
-reserved to Marek. Update both records when a delegation changes or ends.
+No approvals are currently delegated. A delegation is a dated decision on the
+owning issue. Record the delegate, repositories, permitted actions, limits,
+reserved decisions and expiry. Link the grant from this guide while it applies.
+Check the latest entry for expiry, changes or revocation before acting. Record
+any change at the same location and update the link here when the delegation
+ends.
