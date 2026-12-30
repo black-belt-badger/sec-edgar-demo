@@ -244,14 +244,14 @@ verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor 
         _ -> row
       check valueToVerify = do
         parsed <- either fail pure (decodePlan (Lazy.toStrict (encode valueToVerify)))
-        void (checkPlan parsed archive version archiveHash apiDescriptor clientDescriptor)
+        void (checkPlan parsed stagedArchive version archiveHash apiDescriptor clientDescriptor)
       adjust key update fields = maybe fields (\valueAtKey -> Keys.insert key (update valueAtKey) fields) (Keys.lookup key fields)
       fakeDigest = String (Text.pack (show (sha256 "different bytes")))
       alternate = work </> "alternate.tar.gz"
       movedArchive = adjust "pkg-src" (\source -> case source of
         Object fields -> Object (Keys.insert "path" (String (Text.pack alternate)) fields)
         _ -> source)
-  copyFile archive alternate
+  copyFile stagedArchive alternate
   check value
   reject "canonical path mismatch" (check (substitute (Text.pack demo) movedArchive value))
   reject "source digest mismatch"
