@@ -24,7 +24,10 @@ extra-source-files:
   - .agents/agents/haskell-reviewer.md
   - ci/verify.sh
   - ci/terminal_smoke.py
-  - ci/verify_install.py
+  - ci/VerifyInstall.hs
+  - ci/verify-install.sh
+  - ci/install/stack.yaml
+  - ci/install/stack.yaml.lock
   - stack.yaml
   - stack.yaml.lock
 library:

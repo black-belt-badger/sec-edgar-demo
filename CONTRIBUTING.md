@@ -32,17 +32,17 @@ bash ci/verify.sh --system-ghc --compiler ghc-9.10.3
 Run the same command as the Linux `installed` job from a clean Git checkout. Allow space for a fresh Cabal store and access to Hackage for the build.
 
 ```bash
-python3 ci/verify_install.py
+bash ci/verify-install.sh
 ```
 
-The check creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies the local tarball digest in the final install plan. The solver uses the signed Hackage index at `2026-12-29T18:50:17Z`, which includes both 0.1.1.0 releases. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
+The Haskell driver builds with the pinned Stack plan at `ci/install/stack.yaml`. It creates one Cabal source archive and installs it through a temporary project with its own home, configuration, signed index and store. It verifies both Demo units against the same archive path and digest, checks their dependency edges and installed receipts, and verifies that the staged executable matches the planned binary. The solver uses the signed Hackage index at `2026-12-29T18:50:17Z`, which includes both 0.1.1.0 releases. Both EDGAR libraries must match their published sources and the revision-zero package descriptions in `stack.yaml.lock`. Review the index state, source digests and lock together when changing dependencies.
 
 | Package | Version | Published source SHA-256 |
 | --- | --- | --- |
 | [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.1.0) | `0.1.1.0` | `b7dfbb9a7356b61af2e6fe3d8eb826d5d6ca5eb7880a7d76dc4d9d60d968e8e5` |
 | [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.1.0) | `0.1.1.0` | `dce89d44bb17d4bd31f5f363b5f3eff046761d6b36336fe773fe965abc1fc58c` |
 
-The archive’s smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. No test needs SEC access.
+The checker also rejects a substituted archive path, a changed source digest and a changed package description in the recorded plan. The archive’s Python terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. No test needs SEC access.
 
 On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and executable outcomes. CI saves it as `installed-rehearsal`. Review all three jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
 

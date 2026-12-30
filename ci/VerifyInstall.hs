@@ -1,0 +1,309 @@
+{-# LANGUAGE OverloadedStrings #-}
+
+module Main (main) where
+
+import Control.Exception (bracket)
+import Control.Monad (forM_, unless, void)
+import Data.Aeson (Value(..), eitherDecodeStrict', encode, object, withObject, (.:), (.:?), (.=))
+import qualified Data.Aeson.KeyMap as Keys
+import Data.Aeson.Types (parseEither)
+import qualified Data.ByteString as Bytes
+import qualified Data.ByteString.Lazy as Lazy
+import Data.List (isInfixOf, isPrefixOf, isSuffixOf, stripPrefix)
+import qualified Data.Set as Set
+import qualified Data.Text as Text
+import qualified Data.Yaml as Yaml
+import System.Directory
+  ( canonicalizePath, copyFile, createDirectory, createDirectoryIfMissing
+  , getCurrentDirectory, getTemporaryDirectory, listDirectory, removeFile, removePathForcibly, renameFile
+  )
+import System.Environment (getArgs, getEnv)
+import System.Exit (ExitCode(..), die)
+import System.FilePath ((</>))
+import System.IO (IOMode(WriteMode), hFlush, stdout, withBinaryFile)
+import System.IO.Error (ioeGetErrorString, isDoesNotExistError, tryIOError)
+import System.Posix.Temp (mkdtemp)
+import System.Process
+  ( CreateProcess(..), StdStream(UseHandle), proc, readCreateProcessWithExitCode
+  , readProcess, waitForProcess, withCreateProcess
+  )
+import System.Timeout (timeout)
+import Verification.Cabal.Origin
+  ( Expected(..), verifyBinary, verifyFile, verifyOrigin, verifyReceipt )
+import Verification.Cabal.Plan
+  ( Component, Plan, SHA256, Unit, compilerAbi, compilerId, decodePlan, depends
+  , parseSHA256, select, sha256, unitId
+  )
+
+demo :: String
+demo = "sec-edgar-demo"
+
+indexState :: String
+indexState = "2026-12-29T18:50:17Z"
+
+fixturePath, smokePath :: FilePath
+fixturePath = "fixtures/submissions.json"
+smokePath = "ci/terminal_smoke.py"
+
+secureRepo :: String
+secureRepo = "https://hackage.haskell.org/"
+
+data Release = Release
+  { releaseName :: String, releaseVersion :: String, releaseDigest :: SHA256 }
+
+release :: String -> String -> Release
+release name digest = Release name "0.1.1.0"
+  (maybe (error ("Invalid release digest: " ++ name)) id (parseSHA256 digest))
+
+apiRelease, clientRelease :: Release
+apiRelease = release "sec-edgar-api"
+  "b7dfbb9a7356b61af2e6fe3d8eb826d5d6ca5eb7880a7d76dc4d9d60d968e8e5"
+clientRelease = release "sec-edgar-client"
+  "dce89d44bb17d4bd31f5f363b5f3eff046761d6b36336fe773fe965abc1fc58c"
+
+main :: IO ()
+main = do
+  args <- getArgs
+  outcome <- tryIOError $ case args of
+    [] -> installedRehearsal
+    ["--help"] -> putStrLn "Usage: bash ci/verify-install.sh"
+    _ -> fail "Usage: bash ci/verify-install.sh"
+  either (die . ("Installed rehearsal: " ++) . ioeGetErrorString) pure outcome
+
+require :: String -> Bool -> IO ()
+require message ok = unless ok (fail message)
+
+cleanRevision :: IO String
+cleanRevision = do
+  cwd <- getCurrentDirectory >>= canonicalizePath
+  root <- readProcess "git" ["rev-parse", "--show-toplevel"] "" >>= canonicalizePath . trimLine
+  require "Run from the root of a clean Git checkout" (root == cwd)
+  status <- readProcess "git" ["status", "--porcelain"] ""
+  require "Run the installed rehearsal from a clean Git checkout" (null status)
+  trimLine <$> readProcess "git" ["rev-parse", "HEAD"] ""
+  where trimLine = reverse . dropWhile (== '\n') . reverse
+
+installedRehearsal :: IO ()
+installedRehearsal = do
+  revision <- cleanRevision
+  root <- getCurrentDirectory
+  let outputDir = root </> ".ci"
+      output = outputDir </> "installed.json"
+  old <- tryIOError (removeFile output)
+  either (\err -> unless (isDoesNotExistError err) (ioError err)) pure old
+  tmp <- getTemporaryDirectory >>= canonicalizePath
+  bracket (mkdtemp (tmp </> "sec-edgar-demo-")) removePathForcibly $ \work -> do
+    report <- rehearse root work revision
+    after <- cleanRevision
+    require "Checkout changed during rehearsal" (after == revision)
+    createDirectoryIfMissing True outputDir
+    let staged = output ++ ".new"
+    Lazy.writeFile staged (encode report <> "\n")
+    renameFile staged output
+  putStrLn "Installed rehearsal passed. Evidence written to .ci/installed.json"
+
+rehearse :: FilePath -> FilePath -> String -> IO Value
+rehearse root work revision = do
+  path <- getEnv "PATH"
+  let home = work </> "home"
+      cabal = work </> "cabal"
+      output = work </> "bin"
+      build = work </> "build"
+      toolEnv = [("PATH", path), ("HOME", home), ("CABAL_DIR", cabal),
+                 ("GHC_ENVIRONMENT", "-"), ("LANG", "C.UTF-8"), ("TMPDIR", work)]
+      runCabal dir = runChecked dir toolEnv "cabal"
+  mapM_ createDirectory [home, cabal, output]
+  writeFile (cabal </> "config") $ unlines
+    ["repository hackage.haskell.org", "  url: " ++ secureRepo, "  secure: True"]
+  runCabal root ["check"]
+  runCabal root ["sdist", "--ignore-project", "-v0", "--output-directory=" ++ work,
+                 "--builddir=" ++ work </> "sdist"]
+  names <- listDirectory work
+  archiveName <- case filter (\name -> (demo ++ "-") `isPrefixOf` name && ".tar.gz" `isSuffixOf` name) names of
+    [name] -> pure name
+    _ -> fail "Expected one Demo source archive"
+  let archive = work </> archiveName
+      prefix = take (length archiveName - length (".tar.gz" :: String)) archiveName
+      version = drop (length demo + 1) prefix
+      planPath = build </> "cache/plan.json"
+  archiveHash <- sha256 <$> Bytes.readFile archive
+  putStrLn ("Revision " ++ revision ++ "\n" ++ archiveName ++ " SHA-256 " ++ show archiveHash
+            ++ "\nIndex state " ++ indexState)
+  hFlush stdout
+
+  fixture <- archiveMember root work archive prefix fixturePath "archive-fixture"
+  script <- archiveMember root work archive prefix smokePath "terminal_smoke.py"
+  lock <- archiveMember root work archive prefix "stack.yaml.lock" "archive-lock"
+  fixtures <- Bytes.readFile fixture
+  apiDescriptor <- descriptorPin lock apiRelease
+  clientDescriptor <- descriptorPin lock clientRelease
+
+  writeFile (work </> "cabal.project") ("packages: ./" ++ archiveName ++ "\n")
+  runCabal work ["update"]
+  runCabal work ["install", "exe:" ++ demo, "-j4", "--index-state=" ++ indexState,
+                 "--builddir=" ++ build, "--install-method=copy", "--installdir=" ++ output]
+
+  -- Cabal v2-install copies the project's tarball into its build directory.
+  -- Bind the plan to that exact staged path and to the digest computed before installation.
+  let stagedArchive = build </> "sdist" </> archiveName
+  stagedPath <- verifyFile stagedArchive archiveHash
+  require "Cabal source archive must resolve to its staging path" (stagedPath == stagedArchive)
+  rawPlan <- Bytes.readFile planPath
+  plan <- either fail pure (decodePlan rawPlan)
+  require "Install plan must use GHC 9.10.3" (compilerId plan == "ghc-9.10.3")
+  (demoLib, demoExe, exe, api, client, internal) <-
+    checkPlan plan stagedArchive version archiveHash apiDescriptor clientDescriptor
+  let store = cabal </> "store" </> (compilerId plan ++ "-" ++ compilerAbi plan)
+      executable = output </> demo
+      installed = [store </> unitId unit </> "share" </> fixturePath | unit <- [demoLib, demoExe]]
+  mapM_ (verifyReceipt store plan . unitId) [demoLib, demoExe, api, client, internal]
+  binary <- verifyBinary (store </> unitId demoExe) exe
+  binHash <- sha256 <$> Bytes.readFile binary
+  void (verifyFile executable binHash)
+  putStrLn ("sec-edgar-api@rev:0 Cabal SHA-256 " ++ show apiDescriptor)
+  putStrLn ("sec-edgar-client@rev:0 Cabal SHA-256 " ++ show clientDescriptor)
+
+  verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor clientDescriptor
+  verifySmoke work path executable script installed fixtures
+  reportPlan <- either fail pure (eitherDecodeStrict' rawPlan)
+  pure (object
+    ["revision" .= revision, "archive" .= archiveName, "sha256" .= show archiveHash,
+     "index-state" .= indexState, "plan" .= normalize work reportPlan,
+     "terminal" .= ("passed" :: String),
+     "summary" .= ("both recorded rows in source order, redirected stdout, exit 0" :: String),
+     "invalid-fixture" .= ("--summary reported invalid JSON on stderr, exit 1" :: String),
+     "missing-fixture" .= ("browser and --summary reported missing file on stderr, exit 1" :: String)])
+
+archiveMember :: FilePath -> FilePath -> FilePath -> String -> FilePath -> FilePath -> IO FilePath
+archiveMember root work archive prefix member filename = do
+  pathEnv <- getEnv "PATH"
+  let path = work </> filename
+  withBinaryFile path WriteMode $ \handle ->
+    withCreateProcess ((proc "tar" ["-xOzf", archive, prefix </> member])
+      { std_out = UseHandle handle, env = Just [("PATH", pathEnv), ("LANG", "C.UTF-8")] }) $ \_ _ _ child -> do
+        status <- waitForProcess child
+        require ("Could not read " ++ member ++ " from the archive") (status == ExitSuccess)
+  expected <- sha256 <$> Bytes.readFile (root </> member)
+  void (verifyFile path expected)
+  pure path
+
+descriptorPin :: FilePath -> Release -> IO SHA256
+descriptorPin lock lib = do
+  decoded <- Yaml.decodeFileEither lock >>= either (fail . Yaml.prettyPrintParseException) pure
+  entries <- either fail pure (parseEither parseLock decoded)
+  let package = releaseName lib ++ "-" ++ releaseVersion lib
+      completedPrefix = package ++ "@sha256:"
+      records = [digest | (Just original, Just completed) <- entries,
+                   original == package ++ "@rev:0",
+                   Just digest <- [stripPrefix completedPrefix completed]]
+  case records of
+    [digestAndSize] | (hex, ',':size) <- break (== ',') digestAndSize,
+                      Just digest <- parseSHA256 hex, not (null size),
+                      all (`elem` ['0'..'9']) size -> pure digest
+    _ -> fail ("Expected one revision-zero Cabal descriptor for " ++ package ++ " in Stack lock")
+  where
+    parseLock = withObject "Stack lock" $ \lockObject -> do
+      records <- lockObject .: "packages"
+      traverse (withObject "package pin" $ \entry -> do
+        original <- entry .: "original"
+        completed <- entry .: "completed"
+        (,) <$> original .:? "hackage" <*> completed .:? "hackage") records
+
+checkPlan :: Plan -> FilePath -> String -> SHA256 -> SHA256 -> SHA256
+          -> IO (Unit, Unit, Component, Unit, Unit, Unit)
+checkPlan plan archive version archiveHash apiDescriptor clientDescriptor = do
+  let target name component = either fail pure (select plan name component)
+      fromHackage lib unit descriptor =
+        void (verifyOrigin unit (releaseVersion lib) (FromHackage secureRepo (releaseDigest lib) descriptor))
+      fromArchive unit = void (verifyOrigin unit version (FromArchive archive archiveHash))
+      needs component parents = Set.fromList (map unitId parents) `Set.isSubsetOf` depends component
+  (lib, libComponent) <- target demo "lib"
+  (exe, exeComponent) <- target demo ("exe:" ++ demo)
+  (api, _) <- target (releaseName apiRelease) "lib"
+  (client, clientComponent) <- target (releaseName clientRelease) "lib"
+  (internal, internalComponent) <- target (releaseName clientRelease) "lib:client-internal"
+  mapM_ fromArchive [lib, exe]
+  fromHackage apiRelease api apiDescriptor
+  forM_ [client, internal] $ \unit -> fromHackage clientRelease unit clientDescriptor
+  require "Expected Demo and EDGAR unit dependencies"
+    (needs libComponent [api] && needs exeComponent [lib, api, client]
+      && needs clientComponent [internal] && needs internalComponent [api])
+  pure (lib, exe, exeComponent, api, client, internal)
+
+verifyPlanControls :: FilePath -> Bytes.ByteString -> FilePath -> String -> SHA256 -> SHA256 -> SHA256 -> IO ()
+verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor clientDescriptor = do
+  value <- either fail pure (eitherDecodeStrict' rawPlan)
+  let substitute name update tree = case tree of
+        Object fields -> Object (adjust "install-plan" (editRows name update) fields)
+        _ -> tree
+      editRows name update rows = case rows of
+        Array items -> Array (fmap (editUnit name update) items)
+        _ -> rows
+      editUnit name update row = case row of
+        Object fields | Keys.lookup "pkg-name" fields == Just (String name) -> Object (update fields)
+        _ -> row
+      check valueToVerify = do
+        parsed <- either fail pure (decodePlan (Lazy.toStrict (encode valueToVerify)))
+        void (checkPlan parsed stagedArchive version archiveHash apiDescriptor clientDescriptor)
+      adjust key update fields = maybe fields (\valueAtKey -> Keys.insert key (update valueAtKey) fields) (Keys.lookup key fields)
+      fakeDigest = String (Text.pack (show (sha256 "different bytes")))
+      alternate = work </> "alternate.tar.gz"
+      movedArchive = adjust "pkg-src" (\source -> case source of
+        Object fields -> Object (Keys.insert "path" (String (Text.pack alternate)) fields)
+        _ -> source)
+  copyFile stagedArchive alternate
+  check value
+  reject "canonical path mismatch" (check (substitute (Text.pack demo) movedArchive value))
+  reject "source digest mismatch"
+    (check (substitute (Text.pack demo) (Keys.insert "pkg-src-sha256" fakeDigest) value))
+  reject "descriptor digest mismatch"
+    (check (substitute (Text.pack (releaseName apiRelease)) (Keys.insert "pkg-cabal-sha256" fakeDigest) value))
+  putStrLn "Substituted archive path, source digest and Cabal descriptor were rejected"
+
+reject :: String -> IO () -> IO ()
+reject diagnostic action = do
+  outcome <- tryIOError action
+  require ("Expected verification failure: " ++ diagnostic) $ case outcome of
+    Left err -> diagnostic `isInfixOf` ioeGetErrorString err
+    Right () -> False
+
+verifySmoke :: FilePath -> String -> FilePath -> FilePath -> [FilePath] -> Bytes.ByteString -> IO ()
+verifySmoke work path executable script installed fixture = do
+  let empty = work </> "empty"
+      offline = [("HOME", work </> "home"), ("LANG", "C.UTF-8")]
+      fixtureHash = sha256 fixture
+      checkFixtures = forM_ installed $ \file -> do
+        actual <- verifyFile file fixtureHash
+        require "Installed fixture must resolve within its store unit" (actual == file)
+      expectFailure args matches = do
+        result <- timeout (5 * 1000000) $
+          readCreateProcessWithExitCode ((proc executable args) { cwd = Just empty, env = Just offline }) ""
+        require ("Expected an offline fixture error for " ++ show args) $ case result of
+          Just (ExitFailure 1, "", err) -> matches err
+          _ -> False
+  createDirectory empty
+  checkFixtures
+  runChecked empty (("PATH", path) : offline) "python3" ["-I", script, executable]
+  mapM_ (`Bytes.writeFile` "{") installed
+  reject "file digest mismatch" checkFixtures
+  expectFailure ["--summary"] ("InvalidJson" `isInfixOf`)
+  putStrLn "Malformed installed sample rejected by --summary (empty stdout, exit 1)"
+  mapM_ removeFile installed
+  absent <- tryIOError checkFixtures
+  require "Missing installed fixture must fail verification" (either isDoesNotExistError (const False) absent)
+  forM_ [[], ["--summary"]] $ \args -> expectFailure args $ \err ->
+    "does not exist" `isInfixOf` err && any (`isInfixOf` err) installed
+  putStrLn "Browser and --summary reported missing fixtures/submissions.json on stderr (exit 1)"
+
+runChecked :: FilePath -> [(String, String)] -> FilePath -> [String] -> IO ()
+runChecked dir environment command args =
+  withCreateProcess ((proc command args) { cwd = Just dir, env = Just environment }) $ \_ _ _ child -> do
+    status <- waitForProcess child
+    require (unwords (command : args) ++ " failed with " ++ show status) (status == ExitSuccess)
+
+normalize :: FilePath -> Value -> Value
+normalize root value = case value of
+  Object fields -> Object (fmap (normalize root) fields)
+  Array values -> Array (fmap (normalize root) values)
+  String str -> String (Text.replace (Text.pack root) "<work>" str)
+  _ -> value

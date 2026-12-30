@@ -49,9 +49,11 @@ jobs:
         with:
           ghc-version: '9.10.3'
           cabal-version: '3.16.1.0'
+          enable-stack: true
+          stack-version: '3.11.1'
           cabal-update: false
       - name: Install the source archive and exercise the offline browser
-        run: python3 ci/verify_install.py
+        run: bash ci/verify-install.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: installed-rehearsal
