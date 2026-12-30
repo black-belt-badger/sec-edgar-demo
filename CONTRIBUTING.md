@@ -31,11 +31,13 @@ For the locked [LTS 25.3 plan](ci/stack/9.12.5.yaml), put GHC 9.12.5 first
 on `PATH` and run the same tests and terminal smoke check explicitly.
 
 ```bash
-bash ci/verify.sh --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
+bash ci/verify.sh --archive-install --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
 ```
 
 The opt-in plan uses Brick 3.1, Vty 6.7 and the indexed SEC/EDGAR API and
-Client 0.1.1.0 at revision zero.
+Client 0.1.1.0 at revision zero. The archive install check also extracts
+the generated Stack source archive, builds its Haddock, and runs its
+installed summary and terminal checks from an empty directory.
 
 ## Installed archive rehearsal
 

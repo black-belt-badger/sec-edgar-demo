@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+archive_install=false
+if [[ ${1:-} == --archive-install ]]; then
+  archive_install=true
+  shift
+fi
 stack test "$@" --lock-file error-on-write --rerun-tests --ghc-options="-Wall -Wcompat -Werror"
 git diff --exit-code -- sec-edgar-demo.cabal stack.yaml.lock
 binary=$(stack exec "$@" --lock-file error-on-write -- which sec-edgar-demo)
@@ -15,3 +20,18 @@ archive=${archives[0]}
 package_dir=$(basename "$archive" .tar.gz)
 tar -xOzf "$archive" "$package_dir/fixtures/submissions.json" | cmp fixtures/submissions.json -
 sha256sum "$archive"
+
+if "$archive_install"; then
+  tar -xzf "$archive" -C "$archive_dir"
+  mkdir "$archive_dir/bin" "$archive_dir/empty"
+  (
+    cd "$archive_dir/$package_dir"
+    stack build "$@" --lock-file error-on-write --copy-bins --haddock --no-haddock-deps \
+      --local-bin-path "$archive_dir/bin"
+  )
+  (
+    cd "$archive_dir/empty"
+    env -i HOME="$PWD" PATH="$PATH" LANG=C.UTF-8 \
+      python3 -I "$archive_dir/$package_dir/ci/terminal_smoke.py" "$archive_dir/bin/sec-edgar-demo"
+  )
+fi

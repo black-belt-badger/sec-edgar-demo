@@ -37,7 +37,7 @@ jobs:
           GIT_TERMINAL_PROMPT: '0'
         run: |
           if [[ "${{ matrix.ghc }}" == '9.12.5' ]]; then
-            bash ci/verify.sh --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
+            bash ci/verify.sh --archive-install --stack-yaml ci/stack/9.12.5.yaml --system-ghc --no-install-ghc
           else
             bash ci/verify.sh --system-ghc --compiler ghc-${{ matrix.ghc }}
           fi
