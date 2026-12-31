@@ -170,7 +170,7 @@ run_context() {
   while read -r key mod file; do
     [[ $key == "$context" ]] || continue
     log=$out/$mod.log
-    # Keep shared archive tools byte-identical across repositories. Only the
+    # Keep authored code byte-identical to the checkout. Only the
     # disposable copy gets the reviewed, explicitly enumerated LH exclusions.
     while IFS=$'\t' read -r scope module binding reason; do
       [[ $scope == "$context" && $module == "$mod" ]] || continue
@@ -181,7 +181,7 @@ run_context() {
     done < "$profile/exclusions.tsv"
     sha256sum "$file" >> "$out/checked.sha256"
     case $file in
-      test/Spec.hs|ci/Verify.hs|ci/ReviewArchive.hs|scripts/*.hs)
+      test/Spec.hs)
         ghc -E "${db[@]}" "$file" -o "$out/$mod.preprocessed"
         sha256sum "$out/$mod.preprocessed" >> "$out/generated.sha256" ;;
     esac

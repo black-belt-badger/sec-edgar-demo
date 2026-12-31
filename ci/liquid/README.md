@@ -4,7 +4,8 @@ The [BBB #66 pilot](https://github.com/black-belt-badger/black-belt-badger/issue
 continues with the original Demo 0.1.1.0 browser. This checkout-only profile
 follows [API #80](https://github.com/black-belt-badger/sec-edgar-api/pull/80)
 and [Client #66](https://github.com/black-belt-badger/sec-edgar-client/pull/66).
-The default development and verification plan uses LTS 24.67.
+The default development and verification plan uses LTS 24.67. The profile
+uses its Brick 2.9 and Vty 6.4 versions.
 
 ## Run the maintainer profile
 
