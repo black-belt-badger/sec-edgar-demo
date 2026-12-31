@@ -59,6 +59,13 @@ checkDemo binary = do
   (helpCode, (helpOut, helpErr)) <- capture binary ["--help"] environment
   require "Expected --help to describe --summary with clean stderr"
     (helpCode == ExitSuccess && "--summary" `Bytes.isInfixOf` helpOut && Bytes.null helpErr)
+  forM_ [ ["--unknown"], ["--unknown", "829224"], ["--summary", "--live"]
+        , ["--help", "--summary"], ["--live"], ["--live", "829224", "extra"]
+        ] $ \args -> do
+    (code, (out, err)) <- capture binary args environment
+    require ("Unexpected usage result for " ++ show args ++ ": " ++ show (code, out, err))
+      (code == ExitFailure 1 && Bytes.null out && err == helpOut)
+  putStrLn "Malformed argument lists reported usage on stderr before live configuration"
   (summaryCode, (summary, summaryErr)) <- capture binary ["--summary"] environment
   let expected = "10-K 2025-11-14 0000829224-25-000114\n10-K 2024-11-20 0000829224-24-000057\n"
   require ("Unexpected redirected summary: " ++ show (summaryCode, summary, summaryErr))
@@ -86,6 +93,7 @@ checkDemo binary = do
   checkKeys [("\ESC[B", second), ("\ESC[A", first)] "q"
   checkKeys [] "\ESC"
   forM_ [("invalid", environment, "Expected a numeric CIK"),
+               ("--help", environment, "Expected a numeric CIK"),
                ("829224", environment, "Set SEC_USER_AGENT"),
                ("829224", ("SEC_USER_AGENT", " ") : environment, "Invalid SEC client configuration")] $
     \(cik, envForCall, diagnostic) -> do
