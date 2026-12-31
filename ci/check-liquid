@@ -253,6 +253,12 @@ run_context() {
       check_counterexample empty-usage 'classifyArgs [] = Recorded' 'classifyArgs [] = Usage' || return 1
       check_counterexample extra-live 'classifyArgs ["--live", value] = Live value' \
         'classifyArgs ("--live" : value : _) = Live value' || return 1
+    elif [[ $context == install ]]; then
+      [[ $count -gt 0 ]] || fail 'installation driver discharged no constraints'
+      check_counterexample reject-single-descriptor 'selectDescriptor [record] = Just record' \
+        'selectDescriptor [_] = Nothing' || return 1
+      check_counterexample accept-duplicate-descriptors 'selectDescriptor (_ : _ : _) = Nothing' \
+        'selectDescriptor (record : _ : _) = Just record' || return 1
     fi
   done < "$profile/modules.tsv"
   ((failed_modules == 0))
@@ -298,4 +304,4 @@ cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
 [[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
   fail 'checkout changed during activation'
-echo 'Activation complete. Browser argument arity and filing detail row count checked. Omitted standalone browser detected.'
+echo 'Activation complete. Browser argument arity, filing detail row count and installed descriptor selection checked. Omitted standalone browser detected.'

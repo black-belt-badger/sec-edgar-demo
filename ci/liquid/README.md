@@ -64,8 +64,11 @@ Its paths are local. Retain the directory and inspect it before accepting a pass
 - In the Demo library context, plain GHC must accept both copied
   `filingDetails` mutations. Liquid Haskell must reject the changed list
   expression for merging the accession and document into a single row and for
-  duplicating the document row. The same `counterexamples.tsv` records all four
-  argument and detail controls.
+  duplicating the document row.
+- In the direct installation driver context, plain GHC must accept both
+  copied `selectDescriptor` mutations. Liquid Haskell must reject the
+  equations that reject a singleton or select the first of multiple records.
+  The same `counterexamples.tsv` records all six controls.
 - The [behavior inventory](behaviors.tsv) links the browser and its tooling to
   the ordinary offline witnesses. Use the existing checks for terminal
   lifecycle, installed data, archive identity and public CLI behavior.
@@ -101,6 +104,28 @@ witnesses use Linux PTYs. Selection identity and keyboard behavior depend on
 the Brick event and rendering path. The no-selection message is a separate
 renderer branch, and the row-count contract gives no coverage of that branch
 or of navigation at the list ends.
+
+## Pass 2 · Installed data and dependency provenance
+
+`Main.descriptorPin` filters the archived Stack lock entries by package,
+version, original revision zero and the completed descriptor prefix.
+`Main.selectDescriptor` then returns a record exactly when the filtered list
+has length one. Liquid checks this decision by measuring whether its result
+is present. The rehearsal checks the selected digest and size syntax and
+exercises the original diagnostic for missing, duplicate and wrong-revision
+records. The ordinary controls also check that a valid record can be selected
+when a different revision appears alongside it.
+
+The refinement covers presence after filtering. Record identity, lock
+parsing, revision matching and descriptor syntax rely on the Haskell
+implementation and ordinary controls. The installed archive rehearsal
+checks the actual staged archive path and digest, secure Hackage origin
+fields, descriptor digests, dependency edges and installed unit receipts.
+It records a normalized plan and checks the installed binary and fixture
+through offline CLI and PTY runs, including malformed and missing fixture
+cases. A replay of a recorded plan exercises plan validation with the supplied
+inputs. A fresh installation supplies evidence for the solver, file locations
+and installed runtime outcomes.
 
 ## Profile limits
 
