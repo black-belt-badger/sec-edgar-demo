@@ -8,6 +8,14 @@ Keep Brick rendering and keyboard events in app/. Put reusable behavior under sr
 
 Treat package.yaml as canonical and commit the generated Cabal file and Stack lock. Follow the [release checks](CONTRIBUTING.md#release-only-checks) only when preparing a release. Implementation automation needs a scoped issue, acceptance criteria and an explicit launch decision.
 
+## Verification handoff
+
+For [BBB #66](https://github.com/black-belt-badger/black-belt-badger/issues/66),
+read the browser guide before inspecting results. Record a prediction, a
+counterexample and an unknown. Use the checkout-only Liquid Haskell profile
+described in `ci/liquid/README.md`. Review the expected contexts and compare
+declarations, exports and behavior witnesses. Record gaps alongside receipts.
+
 ## Human decisions and agent reviews
 
 Follow the [BBB maintainer

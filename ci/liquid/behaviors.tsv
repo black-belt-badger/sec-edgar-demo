@@ -1,0 +1,10 @@
+Area	Owner	Case	Expected	Counterexample	Witness
+Recorded sample	Demo.Filings.decodeSample	Recorded rows and malformed payload	Decode ordered rows or reject malformed input	Sort by accession or accept bad JSON	FilingsSpec
+Filing identity	Demo.Filings.filingDetails	Selected row	Form, date, accession and URL from the same filing	Show another row's link	FilingsSpec and terminal smoke
+Summary	Main.main	Offline --summary	Print both rows in SEC order and exit successfully	Require a TTY, credential or request	ci/verify.sh
+Navigation	Main.handle	Down then Up, quit by q or Esc	Select 2024, return to 2025, and quit	Show a stale document or ignore quit	terminal smoke
+Live input	Main.main	Invalid CIK, missing or blank User-Agent	Exit with diagnostic before transport	Send a request before validating input	terminal smoke
+Output failure	Main.writeOutput	Full device or closed pipe	Failure with diagnostic	Treat a failed write as success	terminal smoke
+Installed data	Demo.Filings.loadSample	Installed sample, malformed JSON or missing file	Resolve installed fixture and report deliberate faults	Fall back to checkout data	ci/VerifyInstall.hs
+Installed origins	Main.checkPlan	Admitted Demo archive and signed API and Client releases	Match archive path and all source and descriptor digests	Accept a substituted source with the same version	ci/VerifyInstall.hs
+PTY lifecycle	Main.checkLifecycle	Missing marker, early exit or timeout	Close child and terminal descriptors	Leave a child running after the deadline	terminal smoke --self-test

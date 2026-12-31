@@ -1,0 +1,6 @@
+lib	Demo.Filings	src/Demo/Filings.hs
+exe:sec-edgar-demo	Main	app/Main.hs
+test:spec	Demo.FilingsSpec	test/Demo/FilingsSpec.hs
+test:spec	Main	test/Spec.hs
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs
+install	Main	ci/VerifyInstall.hs
