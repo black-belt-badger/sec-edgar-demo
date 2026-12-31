@@ -1,0 +1,6 @@
+# Cabal components first, followed by the direct installation driver.
+lib
+exe:sec-edgar-demo
+test:spec
+exe:sec-edgar-terminal-smoke
+install base aeson bytestring cabal-origin containers directory filepath process text unix yaml
