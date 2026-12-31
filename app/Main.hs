@@ -19,21 +19,42 @@ import System.Exit (die)
 import System.IO (BufferMode(NoBuffering), hSetBuffering, stdout)
 import System.IO.Error (catchIOError)
 
+data Mode = Recorded | Summary | Help | Live String | Usage
+
+{-@
+measure modeArity :: Mode -> Int
+  modeArity Recorded = 0
+  modeArity Summary = 1
+  modeArity Help = 1
+  modeArity (Live value) = 2
+  modeArity Usage = -1
+@-}
+
+{-@ classifyArgs :: args:[String] -> {mode:Mode |
+      (modeArity mode == 0 <=> len args == 0)
+      && (modeArity mode >= 0 => modeArity mode == len args)} @-}
+classifyArgs :: [String] -> Mode
+classifyArgs [] = Recorded
+classifyArgs ["--summary"] = Summary
+classifyArgs ["--help"] = Help
+classifyArgs ["--live", value] = Live value
+classifyArgs _ = Usage
+
 main :: IO ()
-main = getArgs >>= run
+main = getArgs >>= run . classifyArgs
   where
     sample = loadSample >>= either die pure
-    run [] = sample >>= browse "Starbucks · recorded sample"
-    run ["--summary"] = do
+    run Recorded = sample >>= browse "Starbucks · recorded sample"
+    run Summary = do
       rows <- sample
       writeOutput (mapM_ (TIO.putStrLn . filingSummary) rows)
-    run ["--help"] = writeOutput (putStrLn usage)
-    run ["--live", value] = do
+    run Help = writeOutput (putStrLn usage)
+    run (Live value) = do
       cik <- maybe (die "Expected a numeric CIK of up to ten digits.") pure (parseCik (T.pack value))
       agent <- lookupEnv "SEC_USER_AGENT" >>= maybe (die "Set SEC_USER_AGENT to your organization and contact email.") pure
       client <- Client.newClient (T.encodeUtf8 (T.pack agent)) >>= either (const (die "Invalid SEC client configuration.")) pure
       Client.execute client (prepareSubmissions cik) >>= either (const (die "SEC submissions request failed.")) (browse ("Live · CIK " <> renderCik cik))
-    run _ = die usage
+    run Usage = die usage
     usage = "sec-edgar-demo [--summary | --live CIK]\n"
          <> "  Default     Browse recorded filings offline.\n"
          <> "  --summary   Print recorded filings offline (form, date, accession).\n"

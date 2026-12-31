@@ -34,3 +34,7 @@ spec = describe "EDGAR submissions" $ do
         "https://www.sec.gov/Archives/edgar/data/17283/000001728301000271/0000017283-01-000271-0001.txt"]]
   it "rejects a malformed response" $
     decodeSample "{" `shouldSatisfy` isLeft
+  it "accepts a submissions response with no recent filings" $ do
+    let sample = "{\"cik\":\"829224\",\"filings\":{\"recent\":{\
+                 \\"accessionNumber\":[],\"form\":[],\"filingDate\":[],\"primaryDocument\":[]}}}"
+    fmap (map filingSummary) (decodeSample sample) `shouldBe` Right []

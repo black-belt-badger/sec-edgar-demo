@@ -138,6 +138,31 @@ cat "$work/control/"{one,zero}.log > "$work/control/conflict.log"
 if verdict "$work/control/conflict.log"; then fail 'accepted conflicting verdicts'; fi
 echo 'Controls: GHC accepted zero, Liquid Haskell rejected zero and accepted one'
 
+# Compile a copy of the real executable module with one changed classifier equation.
+check_classifier() (
+  local name=$1 equation=$2 changed=$3 control=$out/controls/$1
+  mkdir -p "$control" && cp "$file" "$control/Main.hs" && cd "$control" ||
+    fail "could not stage $name"
+  [[ $(grep -Fxc "$equation" Main.hs) == 1 ]] || fail "stale classifier control: $name"
+  awk -v old="$equation" -v new="$changed" '$0 == old {$0 = new} {print}' Main.hs > changed.hs &&
+    mv changed.hs Main.hs || fail "could not apply $name"
+  local plain=(ghc "${args[@]}" -outputdir "$control" -Wall -Wcompat -Werror Main.hs)
+  printf '%q ' timeout -k 5 150 "${plain[@]}" > plain.command
+  timeout -k 5 150 "${plain[@]}" > plain.log 2>&1 || fail "plain GHC rejected $name"
+  local mutated=("${plain[@]}" "${lh[@]}" -fplugin-opt=LiquidHaskell:--no-annotations)
+  printf '%q ' timeout -k 5 150 "${mutated[@]}" > liquid.command
+  if timeout -k 5 150 "${mutated[@]}" > liquid.log 2>&1; then
+    fail "Liquid Haskell accepted $name"
+  fi
+  sed -E 's/\x1B\[[0-9;]*m//g' liquid.log > diagnostic.log || fail "could not read $name verdict"
+  grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' diagnostic.log &&
+    grep -Fq 'Liquid Type Mismatch' diagnostic.log &&
+    grep -Fq "$changed" diagnostic.log || fail "wrong failure for $name"
+  printf '%s\t%s\t%s\t%s\n' "$name" "$(sha256sum Main.hs | cut -d' ' -f1)" "$changed" "$control/liquid.log" \
+    >> "$work/counterexamples.tsv"
+  echo "Classifier control: GHC accepted $name and Liquid Haskell rejected it"
+)
+
 # Use Cabal's actual component dependency sets, or the direct invocation's units.
 run_context() {
   local context=$1 packages=$2 out=$work/$1 failed_modules=0
@@ -152,7 +177,7 @@ run_context() {
   else
     for name in $packages; do unit "$name"; done > "$out/units"
   fi
-  args=("${common[@]}" "${lh[@]}" -i"$out" -outputdir "$out" -ddump-types)
+  args=("${common[@]}" -i"$out" -outputdir "$out" -ddump-types)
   # Match Cabal's home unit so Demo.Filings can load the generated Paths
   # interface. The generated module is a dependency outside the owned inventory.
   if [[ $context == lib ]]; then
@@ -185,7 +210,7 @@ run_context() {
         ghc -E "${db[@]}" "$file" -o "$out/$mod.preprocessed"
         sha256sum "$out/$mod.preprocessed" >> "$out/generated.sha256" ;;
     esac
-    flags=("${args[@]}" -fplugin-opt=LiquidHaskell:--no-annotations)
+    flags=("${args[@]}" "${lh[@]}" -fplugin-opt=LiquidHaskell:--no-annotations)
     printf '%q ' ghc "${flags[@]}" "$file" > "$out/$mod.command"
     if ! timeout -k 5 150 ghc "${flags[@]}" "$file" > "$log" 2>&1; then
       tail -20 "$log" >&2
@@ -214,6 +239,12 @@ run_context() {
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
     printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$work/source/$file" | cut -d' ' -f1)" "$count" |
       tee -a "$out/receipts.tsv"
+    if [[ $context == exe:sec-edgar-demo ]]; then
+      [[ $count -gt 0 ]] || fail 'browser discharged no constraints'
+      check_classifier empty-usage 'classifyArgs [] = Recorded' 'classifyArgs [] = Usage' || return 1
+      check_classifier extra-live 'classifyArgs ["--live", value] = Live value' \
+        'classifyArgs ("--live" : value : _) = Live value' || return 1
+    fi
   done < "$profile/modules.tsv"
   ((failed_modules == 0))
 }
@@ -257,4 +288,4 @@ cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
 [[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
   fail 'checkout changed during activation'
-echo 'Activation complete. Omitted standalone browser detected. No domain proof claimed.'
+echo 'Activation complete. Browser argument arity checked. Omitted standalone browser detected.'

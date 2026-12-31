@@ -80,9 +80,9 @@ require message ok = unless ok (fail message)
 
 cleanRevision :: IO String
 cleanRevision = do
-  cwd <- getCurrentDirectory >>= canonicalizePath
+  currentDir <- getCurrentDirectory >>= canonicalizePath
   root <- readProcess "git" ["rev-parse", "--show-toplevel"] "" >>= canonicalizePath . trimLine
-  require "Run from the root of a clean Git checkout" (root == cwd)
+  require "Run from the root of a clean Git checkout" (root == currentDir)
   status <- readProcess "git" ["status", "--porcelain"] ""
   require "Run the installed rehearsal from a clean Git checkout" (null status)
   trimLine <$> readProcess "git" ["rev-parse", "HEAD"] ""
@@ -285,10 +285,11 @@ verifySmoke work path stackRoot executable script installed fixture = do
       checkFixtures = forM_ installed $ \file -> do
         actual <- verifyFile file fixtureHash
         require "Installed fixture must resolve within its store unit" (actual == file)
+      capture args = timeout (5 * 1000000) $
+        readCreateProcessWithExitCode ((proc executable args) { cwd = Just empty, env = Just offline }) ""
       expectFailure args matches = do
-        result <- timeout (5 * 1000000) $
-          readCreateProcessWithExitCode ((proc executable args) { cwd = Just empty, env = Just offline }) ""
-        require ("Expected an offline fixture error for " ++ show args) $ case result of
+        result <- capture args
+        require ("Unexpected offline result for " ++ show args ++ ": " ++ show result) $ case result of
           Just (ExitFailure 1, "", err) -> matches err
           _ -> False
   createDirectory empty
@@ -305,6 +306,12 @@ verifySmoke work path stackRoot executable script installed fixture = do
   forM_ [[], ["--summary"]] $ \args -> expectFailure args $ \err ->
     "does not exist" `isInfixOf` err && any (`isInfixOf` err) installed
   putStrLn "Browser and --summary reported missing fixtures/submissions.json on stderr (exit 1)"
+  help <- capture ["--help"]
+  case help of
+    Just (ExitSuccess, out, "") | "sec-edgar-demo [--summary | --live CIK]\n" `isPrefixOf` out ->
+      expectFailure ["--live", "829224", "extra"] (== out)
+    _ -> fail ("Expected successful help with a missing fixture: " ++ show help)
+  putStrLn "Help and malformed argv were independent of the installed fixture"
 
 runChecked :: FilePath -> [(String, String)] -> FilePath -> [String] -> IO ()
 runChecked dir environment command args =

@@ -1,4 +1,4 @@
-# Pass 1 · Liquid Haskell activation
+# Liquid Haskell maintainer profile
 
 The [BBB #66 pilot](https://github.com/black-belt-badger/black-belt-badger/issues/66)
 continues with the original Demo 0.1.1.0 browser. This checkout-only profile
@@ -56,11 +56,31 @@ Its paths are local. Retain the directory and inspect it before accepting a pass
   refinement at `passOnePositive` and accept one with a constraint. Removing
   the browser executable must fail the inventory check with the library and
   tests still present.
+- In the browser's executable context, plain GHC must accept both copied
+  `classifyArgs` mutations. Liquid Haskell must reject each changed equation
+  with a type mismatch. Inspect `counterexamples.tsv` for the mutated source
+  hashes, equations and log paths. The controls send empty argv to usage and
+  allow trailing arguments in live mode.
 - The [behavior inventory](behaviors.tsv) links the browser and its tooling to
   the ordinary offline witnesses. Use the existing checks for terminal
   lifecycle, installed data, archive identity and public CLI behavior.
 
-## Limits
+## Pass 2 · Browser argument arity
+
+`Main.classifyArgs` is the pure decision used by `main` before dispatch.
+The refinement uses the argument list length and a measure on the resulting
+mode. It checks that recorded mode occurs exactly for empty argv. Whenever
+the decision selects help or summary it requires one argument, and selecting
+live requires two. Usage is permitted for a nonempty argument list.
+
+Exact flag spelling, CIK validation, diagnostic order and
+stream contents are witnessed by running the executable. The terminal and
+installed archive checks exercise malformed argument lists, live input
+rejection, missing or corrupt fixture data, output errors and navigation.
+The refinement concerns the pure decision. Fixture resolution, credential
+lookup, transport, terminal behavior and output handling are runtime paths.
+
+## Profile limits
 
 The profile uses `--fast`, which disables polymorphic type application
 inference, and `--no-annotations`, which avoids generated HTML.
@@ -72,5 +92,4 @@ and a positive count does not establish a behavioral requirement.
 Stack archive recompilation, the fresh Cabal installation, the opt-in LTS 25.3
 plan, and other compiler versions rely on the existing CI and archive checks.
 They are distinct from activation in this GHC 9.10.3 profile. Live SEC traffic,
-third-party dependencies and shell scripts are outside activation. Review the
-remaining gaps before starting meaningful refinements.
+third-party dependencies and shell scripts are outside activation.
