@@ -145,8 +145,10 @@ rehearse root work revision = do
     void (archiveMember root work archive prefix file destination)
   lock <- archiveMember root work archive prefix "stack.yaml.lock" "archive-lock"
   fixtures <- Bytes.readFile fixture
-  apiDescriptor <- descriptorPin lock apiRelease
-  clientDescriptor <- descriptorPin lock clientRelease
+  lockEntries <- readLock lock
+  apiDescriptor <- descriptorPin lockEntries apiRelease
+  clientDescriptor <- descriptorPin lockEntries clientRelease
+  verifyLockControls apiDescriptor
 
   writeFile (work </> "cabal.project") ("packages: ./" ++ archiveName ++ "\n")
   runCabal work ["update"]
@@ -197,20 +199,12 @@ archiveMember root work archive prefix member filename = do
   void (verifyFile path expected)
   pure path
 
-descriptorPin :: FilePath -> Release -> IO SHA256
-descriptorPin lock lib = do
+type LockEntry = (Maybe String, Maybe String)
+
+readLock :: FilePath -> IO [LockEntry]
+readLock lock = do
   decoded <- Yaml.decodeFileEither lock >>= either (fail . Yaml.prettyPrintParseException) pure
-  entries <- either fail pure (parseEither parseLock decoded)
-  let package = releaseName lib ++ "-" ++ releaseVersion lib
-      completedPrefix = package ++ "@sha256:"
-      records = [digest | (Just original, Just completed) <- entries,
-                   original == package ++ "@rev:0",
-                   Just digest <- [stripPrefix completedPrefix completed]]
-  case records of
-    [digestAndSize] | (hex, ',':size) <- break (== ',') digestAndSize,
-                      Just digest <- parseSHA256 hex, not (null size),
-                      all (`elem` ['0'..'9']) size -> pure digest
-    _ -> fail ("Expected one revision-zero Cabal descriptor for " ++ package ++ " in Stack lock")
+  either fail pure (parseEither parseLock decoded)
   where
     parseLock = withObject "Stack lock" $ \lockObject -> do
       records <- lockObject .: "packages"
@@ -218,6 +212,45 @@ descriptorPin lock lib = do
         original <- entry .: "original"
         completed <- entry .: "completed"
         (,) <$> original .:? "hackage" <*> completed .:? "hackage") records
+
+{-@
+measure descriptorSelected :: Maybe a -> Bool
+  descriptorSelected (Just record) = true
+  descriptorSelected Nothing = false
+@-}
+{-@ selectDescriptor :: records:[String]
+      -> {v:Maybe String | descriptorSelected v <=> len records == 1} @-}
+selectDescriptor :: [String] -> Maybe String
+selectDescriptor [record] = Just record
+selectDescriptor (_ : _ : _) = Nothing
+selectDescriptor [] = Nothing
+
+descriptorPin :: [LockEntry] -> Release -> IO SHA256
+descriptorPin entries lib = do
+  let package = releaseName lib ++ "-" ++ releaseVersion lib
+      completedPrefix = package ++ "@sha256:"
+      records = [digest | (Just original, Just completed) <- entries,
+                   original == package ++ "@rev:0",
+                   Just digest <- [stripPrefix completedPrefix completed]]
+  case selectDescriptor records of
+    Just digestAndSize | (hex, ',':size) <- break (== ',') digestAndSize,
+                         Just digest <- parseSHA256 hex, not (null size),
+                         all (`elem` ['0'..'9']) size -> pure digest
+    _ -> fail ("Expected one revision-zero Cabal descriptor for " ++ package ++ " in Stack lock")
+
+verifyLockControls :: SHA256 -> IO ()
+verifyLockControls descriptor = do
+  let package = releaseName apiRelease ++ "-" ++ releaseVersion apiRelease
+      entry rev = (Just (package ++ rev), Just (package ++ "@sha256:" ++ show descriptor ++ ",1"))
+      correct = entry "@rev:0"
+      wrongRevision = entry "@rev:1"
+      check entries = descriptorPin entries apiRelease
+      diagnostic = "Expected one revision-zero Cabal descriptor for " ++ package ++ " in Stack lock"
+  selected <- check [wrongRevision, correct]
+  require "Expected the matching revision-zero Cabal descriptor" (selected == descriptor)
+  forM_ [[], [correct, correct], [wrongRevision]] $ \entries ->
+    reject diagnostic (void (check entries))
+  putStrLn "Missing, duplicate and wrong-revision Stack lock records were rejected"
 
 checkPlan :: Plan -> FilePath -> String -> SHA256 -> SHA256 -> SHA256
           -> IO (Unit, Unit, Component, Unit, Unit, Unit)

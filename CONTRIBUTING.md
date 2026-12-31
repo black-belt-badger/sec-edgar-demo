@@ -21,8 +21,9 @@ bash ci/verify.sh
 This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The smoke test checks `--help` and captures `--summary` without a terminal or SEC credentials. It requires both recorded rows in order and empty stderr. The separate [terminal verifier](ci/terminal/stack.yaml) uses the pinned `interactive-process` library for deadlines, process cleanup and separate redirected streams. It checks usage for malformed argument lists, including trailing arguments after a live CIK. It verifies the invalid CIK diagnostic for `--live --help` and the missing and blank user agent diagnostics for a numeric CIK. It opens a local 30×120 PTY for the recorded Starbucks sample, selects the other filing and returns, and quits with q and Esc. It checks failed writes to a full device and a closed pipe and exercises missing markers, early exit, controlled shutdown and timeout cleanup. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
 
 The [checkout-only Liquid Haskell profile](ci/liquid/README.md) checks the
-pure classifier's argument arity and the exact number of detail rows for a
-selected filing. Use Hspec to check the actual detail content and the
+pure classifier's argument arity, the exact number of detail rows for a
+selected filing and the installed rehearsal's singleton descriptor decision.
+Use Hspec to check the actual detail content and the
 terminal smoke for selection and observable I/O. The lifecycle self-test
 checks bounded EOF diagnostics and verifies child and descriptor cleanup
 after a read timeout and a deliberate callback failure.
@@ -81,7 +82,15 @@ The Haskell driver builds with the pinned Stack plan at `ci/install/stack.yaml`.
 | [sec-edgar-api](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.0) | `0.1.3.0` | `9172111b064d5c3c762634e81c3ddc06e2256e19f08bc7ac5cfc6b5515eb9a82` |
 | [sec-edgar-client](https://hackage.haskell.org/package/sec-edgar-client-0.1.3.0) | `0.1.3.0` | `91575975116c94880572a82ab9cc03131cf081ea0981c133db71397dc0624ea5` |
 
-The checker also rejects a substituted archive path, a changed source digest and a changed package description in the recorded plan. The archived Haskell terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. With the fixture still missing, help must succeed and the overlong live invocation must report usage. No test needs SEC access.
+Before invoking Cabal installation, the driver checks the archived lock and
+runs offline controls that reject missing, duplicate and wrong-revision
+descriptor records. A valid revision-zero record still succeeds alongside
+a different revision. The checker also rejects a substituted archive path,
+a changed source digest and a changed package description in the recorded
+plan. The fresh rehearsal adds evidence for the actual Cabal plan, installed
+receipts, executable and data.
+
+The archived Haskell terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. With the fixture still missing, help must succeed and the overlong live invocation must report usage. No test needs SEC access.
 
 On success, `.ci/installed.json` records the tested commit, archive SHA-256, index state, Cabal plan and executable outcomes. CI saves it as `installed-rehearsal`. Review all jobs on the exact PR head. CI also runs on pushes to main and manual dispatch. Keep permissions read-only, actions pinned and cache keys tied to compiler and dependency inputs.
 
