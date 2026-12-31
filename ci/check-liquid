@@ -138,15 +138,18 @@ cat "$work/control/"{one,zero}.log > "$work/control/conflict.log"
 if verdict "$work/control/conflict.log"; then fail 'accepted conflicting verdicts'; fi
 echo 'Controls: GHC accepted zero, Liquid Haskell rejected zero and accepted one'
 
-# Compile a copy of the real executable module with one changed classifier equation.
-check_classifier() (
-  local name=$1 equation=$2 changed=$3 control=$out/controls/$1
-  mkdir -p "$control" && cp "$file" "$control/Main.hs" && cd "$control" ||
+# Compile a copy of the real module in its own context with one changed equation.
+check_counterexample() (
+  local name=$1 equation=$2 changed=$3 control=$out/controls/$1 source=${file##*/}
+  mkdir -p "$control" && cp "$file" "$control/$source" && cd "$control" ||
     fail "could not stage $name"
-  [[ $(grep -Fxc "$equation" Main.hs) == 1 ]] || fail "stale classifier control: $name"
-  awk -v old="$equation" -v new="$changed" '$0 == old {$0 = new} {print}' Main.hs > changed.hs &&
-    mv changed.hs Main.hs || fail "could not apply $name"
-  local plain=(ghc "${args[@]}" -outputdir "$control" -Wall -Wcompat -Werror Main.hs)
+  if [[ $context == lib ]]; then
+    cp "$out/Paths_sec_edgar_demo.hi" . || fail "could not stage generated interface for $name"
+  fi
+  [[ $(grep -Fxc "$equation" "$source") == 1 ]] || fail "stale control: $name"
+  awk -v old="$equation" -v new="$changed" '$0 == old {$0 = new} {print}' "$source" > changed.hs &&
+    mv changed.hs "$source" || fail "could not apply $name"
+  local plain=(ghc "${args[@]}" -outputdir "$control" -Wall -Wcompat -Werror "$source")
   printf '%q ' timeout -k 5 150 "${plain[@]}" > plain.command
   timeout -k 5 150 "${plain[@]}" > plain.log 2>&1 || fail "plain GHC rejected $name"
   local mutated=("${plain[@]}" "${lh[@]}" -fplugin-opt=LiquidHaskell:--no-annotations)
@@ -158,9 +161,9 @@ check_classifier() (
   grep -Eq '^\*{4} LIQUID: UNSAFE \*+$' diagnostic.log &&
     grep -Fq 'Liquid Type Mismatch' diagnostic.log &&
     grep -Fq "$changed" diagnostic.log || fail "wrong failure for $name"
-  printf '%s\t%s\t%s\t%s\n' "$name" "$(sha256sum Main.hs | cut -d' ' -f1)" "$changed" "$control/liquid.log" \
-    >> "$work/counterexamples.tsv"
-  echo "Classifier control: GHC accepted $name and Liquid Haskell rejected it"
+  printf '%s\t%s\t%s\t%s\n' "$name" "$(sha256sum "$source" | cut -d' ' -f1)" "$changed" "$control/liquid.log" \
+    >> "$out/controls.tsv"
+  echo "Contract control: GHC accepted $name and Liquid Haskell rejected it"
 )
 
 # Use Cabal's actual component dependency sets, or the direct invocation's units.
@@ -169,7 +172,7 @@ run_context() {
   mkdir "$out"
   cp -R "$work/source" "$out/source"
   cd "$out/source"
-  touch "$out/generated.sha256" "$out/excluded.tsv"
+  touch "$out/generated.sha256" "$out/excluded.tsv" "$out/controls.tsv"
   if [[ -z $packages ]]; then
     jq -er --arg c "$context" '.["install-plan"][] | select(.style=="local" and
       (.["pkg-name"]=="sec-edgar-demo" or .["pkg-name"]=="sec-edgar-terminal-smoke") and
@@ -239,10 +242,16 @@ run_context() {
     count=$(verdict "$log") || fail "missing or conflicting verdict for $context $mod"
     printf '%s\t%s\t%s\t%s\t%s\n' "$context" "$mod" "$file" "$(sha256sum "$work/source/$file" | cut -d' ' -f1)" "$count" |
       tee -a "$out/receipts.tsv"
-    if [[ $context == exe:sec-edgar-demo ]]; then
+    if [[ $context == lib ]]; then
+      [[ $count -gt 0 ]] || fail 'filing library discharged no constraints'
+      check_counterexample merged-detail-rows 'filingDetails f = [heading, identifier, primaryDocument]' \
+        'filingDetails f = [heading, identifier <> primaryDocument]' || return 1
+      check_counterexample duplicate-document-row 'filingDetails f = [heading, identifier, primaryDocument]' \
+        'filingDetails f = [heading, identifier, primaryDocument, primaryDocument]' || return 1
+    elif [[ $context == exe:sec-edgar-demo ]]; then
       [[ $count -gt 0 ]] || fail 'browser discharged no constraints'
-      check_classifier empty-usage 'classifyArgs [] = Recorded' 'classifyArgs [] = Usage' || return 1
-      check_classifier extra-live 'classifyArgs ["--live", value] = Live value' \
+      check_counterexample empty-usage 'classifyArgs [] = Recorded' 'classifyArgs [] = Usage' || return 1
+      check_counterexample extra-live 'classifyArgs ["--live", value] = Live value' \
         'classifyArgs ("--live" : value : _) = Live value' || return 1
     fi
   done < "$profile/modules.tsv"
@@ -268,6 +277,7 @@ done < "$profile/contexts"
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 ((failed == 0)) || fail 'at least one invocation failed'
 for context in "${contexts[@]}"; do
+  cat "$work/$context/controls.tsv" >> "$work/counterexamples.tsv"
   for index in receipts.tsv declarations.tsv exports.tsv generated.sha256 excluded.tsv; do
     cat "$work/$context/$index" >> "$work/$index"
   done
@@ -288,4 +298,4 @@ cd "$root"
 inputs | diff -u "$work/prepared" - || fail 'inputs changed during the check'
 [[ $(git rev-parse HEAD) == "$revision" && -z $(git status --porcelain) ]] ||
   fail 'checkout changed during activation'
-echo 'Activation complete. Browser argument arity checked. Omitted standalone browser detected.'
+echo 'Activation complete. Browser argument arity and filing detail row count checked. Omitted standalone browser detected.'

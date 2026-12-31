@@ -23,9 +23,11 @@ decodeSample bytes = do
 filingSummary :: Filing -> Text
 filingSummary f = T.unwords [form f, T.pack (show (filedOn f)), accession f]
 
+-- | The three rows rendered for a selection: heading, accession and document.
+{-@ filingDetails :: Filing -> {rows:[Text] | len rows == 3} @-}
 filingDetails :: Filing -> [Text]
-filingDetails f =
-  [ form f <> " filed " <> T.pack (show (filedOn f))
-  , "Accession " <> accession f
-  , maybe "Primary document unavailable" id (documentUrl f)
-  ]
+filingDetails f = [heading, identifier, primaryDocument]
+  where
+    heading = form f <> " filed " <> T.pack (show (filedOn f))
+    identifier = "Accession " <> accession f
+    primaryDocument = maybe "Primary document unavailable" id (documentUrl f)

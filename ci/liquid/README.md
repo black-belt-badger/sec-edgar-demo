@@ -61,6 +61,11 @@ Its paths are local. Retain the directory and inspect it before accepting a pass
   with a type mismatch. Inspect `counterexamples.tsv` for the mutated source
   hashes, equations and log paths. The controls send empty argv to usage and
   allow trailing arguments in live mode.
+- In the Demo library context, plain GHC must accept both copied
+  `filingDetails` mutations. Liquid Haskell must reject the changed list
+  expression for merging the accession and document into a single row and for
+  duplicating the document row. The same `counterexamples.tsv` records all four
+  argument and detail controls.
 - The [behavior inventory](behaviors.tsv) links the browser and its tooling to
   the ordinary offline witnesses. Use the existing checks for terminal
   lifecycle, installed data, archive identity and public CLI behavior.
@@ -79,6 +84,23 @@ installed archive checks exercise malformed argument lists, live input
 rejection, missing or corrupt fixture data, output errors and navigation.
 The refinement concerns the pure decision. Fixture resolution, credential
 lookup, transport, terminal behavior and output handling are runtime paths.
+
+## Pass 2 · Filing selection and terminal lifecycle
+
+`Demo.Filings.filingDetails` supplies exactly three rows for a selected filing.
+The third row remains present when the primary URL is unavailable. Liquid
+checks the row count in the library context. Hspec compares the heading,
+accession and URL of both recorded filings and the missing-URL fallback.
+
+The production PTY smoke waits for the full initial detail URL, then follows
+the second document after Down and the first after Up. It checks q and Esc
+in separate sessions. The lifecycle self-test exercises EOF with a discarded
+transcript prefix, early nonzero exit, controlled shutdown and child reaping
+and descriptor cleanup after both callback failure and a read timeout. These
+witnesses use Linux PTYs. Selection identity and keyboard behavior depend on
+the Brick event and rendering path. The no-selection message is a separate
+renderer branch, and the row-count contract gives no coverage of that branch
+or of navigation at the list ends.
 
 ## Profile limits
 
