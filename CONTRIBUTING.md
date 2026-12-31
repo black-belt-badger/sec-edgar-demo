@@ -21,8 +21,11 @@ bash ci/verify.sh
 This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The smoke test checks `--help` and captures `--summary` without a terminal or SEC credentials. It requires both recorded rows in order and empty stderr. The separate [terminal verifier](ci/terminal/stack.yaml) uses the pinned `interactive-process` library for deadlines, process cleanup and separate redirected streams. It checks usage for malformed argument lists, including trailing arguments after a live CIK. It verifies the invalid CIK diagnostic for `--live --help` and the missing and blank user agent diagnostics for a numeric CIK. It opens a local 30×120 PTY for the recorded Starbucks sample, selects the other filing and returns, and quits with q and Esc. It checks failed writes to a full device and a closed pipe and exercises missing markers, early exit, controlled shutdown and timeout cleanup. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
 
 The [checkout-only Liquid Haskell profile](ci/liquid/README.md) checks the
-pure classifier's argument arity. Use the smoke checks for exact flag
-matching, diagnostic order and observable I/O.
+pure classifier's argument arity and the exact number of detail rows for a
+selected filing. Use Hspec to check the actual detail content and the
+terminal smoke for selection and observable I/O. The lifecycle self-test
+checks bounded EOF diagnostics and verifies child and descriptor cleanup
+after a read timeout and a deliberate callback failure.
 
 To reproduce the LTS 24.67 Linux `verify` jobs, put each matching compiler first on `PATH` in turn.
 

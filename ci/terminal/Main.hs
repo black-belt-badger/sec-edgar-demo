@@ -80,11 +80,12 @@ checkDemo binary = do
   putStrLn "Redirected --summary and --help reported a full device and a closed pipe"
 
   let terminalEnv = ("TERM", "xterm-256color") : environment
+      initial = "https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm"
       first = "sbux-20250928.htm"
       second = "sbux-20240929.htm"
       checkKeys steps quit = do
         (code, (result, tailOutput)) <- terminal 15000000 terminalEnv binary [] (const (pure ())) $ \master -> do
-          seen <- dialogue master first steps
+          seen <- dialogue master initial steps
           case seen of
             Left missing -> pure (Left missing)
             Right () -> Bytes.hPut master quit >> pure (Right ())
@@ -195,15 +196,17 @@ checkLifecycle :: IO ()
 checkLifecycle = do
   self <- getExecutablePath
   environment <- minimalEnv
-  let expectEnded mode expectedCode diagnostic = do
+  let expectEnded mode expectedCode checkTranscript = do
         (code, (seen, _)) <- terminal 5000000 environment self ["--peer", mode] (const (pure ())) $
           \master -> awaitMarker master "missing-marker"
         let reportsTranscript message =
-              all (`isInfixOf` message) ["Terminal ended before", "missing-marker", diagnostic]
+              all (`isInfixOf` message) ["Terminal ended before", "missing-marker"]
+                && checkTranscript message
         require ("Unexpected " ++ mode ++ " PTY result: " ++ show (code, seen))
           (code == expectedCode && either reportsTranscript (const False) seen)
-  expectEnded "missing" ExitSuccess "different screen"
-  expectEnded "early" (ExitFailure 17) "early diagnostic"
+  expectEnded "missing" ExitSuccess $ \message ->
+    "different screen" `isInfixOf` message && not ("discarded prefix" `isInfixOf` message)
+  expectEnded "early" (ExitFailure 17) ("early diagnostic" `isInfixOf`)
 
   (status, (ready, terminalOutput)) <-
     terminal 5000000 environment self ["--peer", "finish"] (const (pure ())) $ \master -> do
@@ -214,29 +217,42 @@ checkLifecycle = do
       pure seen
   require "Expected shutdown marker and exit 0"
     (status == ExitSuccess && ready == Right () && "stopped" `Bytes.isInfixOf` terminalOutput)
-  before <- length <$> listDirectory "/proc/self/fd"
-  child <- newIORef Nothing
-  readySeen <- newIORef False
-  outcome <- try @ChildTimeout $
-    terminal 2000000 environment self ["--peer", "blocked"] (writeIORef child . Just) $ \master -> do
-      seen <- awaitMarker master "ready"
-      either fail pure seen
+  let blocked budget started action =
+        terminal budget environment self ["--peer", "blocked"] started $ \master -> do
+          awaitMarker master "ready" >>= either fail pure
+          action master
+      checkCleanup label run = do
+        before <- length <$> listDirectory "/proc/self/fd"
+        child <- newIORef Nothing
+        _ <- run (writeIORef child . Just)
+        pid <- readIORef child >>= maybe (fail "Expected the blocked child to launch") pure
+        alive <- doesFileExist ("/proc/" ++ show pid ++ "/status")
+        after <- length <$> listDirectory "/proc/self/fd"
+        require (label ++ " did not reap the child or leaked a descriptor")
+          (not alive && before == after)
+  checkCleanup "Callback failure" $ \started -> do
+    let diagnostic = "intentional callback failure"
+    outcome <- tryIOError $ blocked 5000000 started $ \_ -> fail diagnostic
+    require "Expected the terminal callback failure to propagate"
+      (either ((== diagnostic) . ioeGetErrorString) (const False) outcome)
+  checkCleanup "Read timeout" $ \started -> do
+    readySeen <- newIORef False
+    outcome <- try @ChildTimeout $ blocked 2000000 started $ \master -> do
       writeIORef readySeen True
       awaitMarker master "never-shown"
-  emitted <- readIORef readySeen
-  require "Expected a bounded wait after the unresponsive terminal became ready"
-    (emitted && either (const True) (const False) outcome)
-  pid <- readIORef child >>= maybe (fail "Expected the blocked child to launch") pure
-  alive <- doesFileExist ("/proc/" ++ show pid ++ "/status")
-  after <- length <$> listDirectory "/proc/self/fd"
-  require "Timed-out child was not reaped or leaked a descriptor" (not alive && before == after)
-  putStrLn "PTY lifecycle checks passed (missing marker, early exit, controlled shutdown and timeout cleanup)"
+    emitted <- readIORef readySeen
+    require "Expected a bounded wait after the unresponsive terminal became ready"
+      (emitted && either (const True) (const False) outcome)
+  putStrLn "PTY lifecycle checks passed (bounded EOF diagnostics, early exit, controlled shutdown, callback and timeout cleanup)"
 
 peer :: String -> IO ()
 peer scenario = do
   hSetBuffering stdout NoBuffering
   case scenario of
-    "missing" -> putStrLn "different screen"
+    "missing" -> do
+      putStrLn "discarded prefix"
+      putStrLn (replicate 4096 '.')
+      putStrLn "different screen"
     "early" -> putStrLn "early diagnostic" >> exitWith (ExitFailure 17)
     "blocked" -> putStrLn "ready" >> void getLine
     "finish" -> do
