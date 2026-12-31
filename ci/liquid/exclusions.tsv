@@ -1,3 +1,4 @@
 exe:sec-edgar-terminal-smoke	Main	awaitMarker	Termination depends on PTY reads and the external deadline
 exe:sec-edgar-terminal-smoke	Main	drain	Termination depends on the PTY reaching EOF
 install	Main	rehearse	Full installation driver exceeded the 150-second checker limit
+install	Main	release	Digest literal assertion uses error on invalid input
