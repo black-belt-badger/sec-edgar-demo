@@ -14,7 +14,9 @@ import Data.List (isInfixOf)
 import Foreign.C.Error (Errno(..), eIO, throwErrnoIfMinus1_)
 import Foreign.C.Types (CInt(..))
 import GHC.IO.Exception (ioe_errno)
-import System.Directory (canonicalizePath, doesFileExist, listDirectory)
+import System.Directory
+  ( canonicalizePath, createDirectory, doesFileExist, getTemporaryDirectory, listDirectory,
+    removeDirectoryRecursive )
 import System.Environment (getArgs, getEnvironment, getExecutablePath, lookupEnv)
 import System.Exit (ExitCode(..), die, exitWith)
 import System.IO (BufferMode(NoBuffering), Handle, hClose, hSetBuffering, hSetBinaryMode, stdout)
@@ -23,6 +25,7 @@ import System.Posix.IO
   ( OpenMode(ReadWrite, WriteOnly), closeFd, createPipe, defaultFileFlags, dupTo,
     fdToHandle, openFd, stdError, stdInput, stdOutput )
 import System.Posix.Process (executeFile, getProcessID)
+import System.Posix.Temp (mkdtemp)
 import System.Posix.Terminal (getTerminalName, openPseudoTerminal)
 import System.Posix.Types (ProcessID)
 import System.Process (CreateProcess(env), proc)
@@ -93,6 +96,7 @@ checkDemo binary = do
           (code == ExitSuccess && result == Right ())
   checkKeys [("\ESC[B", second), ("\ESC[A", first)] "q"
   checkKeys [] "\ESC"
+  checkSelectionFixtures terminalEnv binary
   forM_ [("invalid", environment, "Expected a numeric CIK"),
                ("--help", environment, "Expected a numeric CIK"),
                ("829224", environment, "Set SEC_USER_AGENT"),
@@ -102,6 +106,39 @@ checkDemo binary = do
       require ("Unexpected live configuration result: " ++ show (code, out, err))
         (code == ExitFailure 1 && Bytes.null out && diagnostic `Bytes.isInfixOf` err)
   putStrLn "Terminal smoke passed (navigation, q/Esc and live-mode configuration)"
+
+checkSelectionFixtures :: [(String, String)] -> FilePath -> IO ()
+checkSelectionFixtures environment binary = do
+  temporary <- getTemporaryDirectory
+  bracket (mkdtemp (temporary ++ "/sec-edgar-selection-")) removeDirectoryRecursive $ \root -> do
+    let fixtures = root ++ "/fixtures"
+        fixture = fixtures ++ "/submissions.json"
+        fixtureEnv = ("sec_edgar_demo_datadir", root) : environment
+        replay recent expected absent = do
+          Bytes.writeFile fixture ("{\"cik\":\"829224\",\"filings\":{\"recent\":" <> recent <> "}}")
+          (code, ((), output)) <- terminal 5000000 fixtureEnv binary [] (const (pure ())) $ \master -> do
+            let awaitScreen previous = do
+                  chunk <- readTerminal master
+                  let screen = previous <> chunk
+                  require ("Unexpected selection text: " ++ show screen)
+                    (not (any (`Bytes.isInfixOf` screen) absent))
+                  if all (`Bytes.isInfixOf` screen) expected
+                    then Bytes.hPut master "q"
+                    else do
+                      require ("Terminal ended before selection markers: " ++ show (expected, screen))
+                        (not (Bytes.null chunk))
+                      awaitScreen (keepTail 1800 screen)
+            awaitScreen Bytes.empty
+          require ("Unexpected fixture terminal completion: " ++ show (code, output))
+            (code == ExitSuccess && not (any (`Bytes.isInfixOf` output) absent))
+    createDirectory fixtures
+    replay "{\"accessionNumber\":[],\"form\":[],\"filingDate\":[],\"primaryDocument\":[]}"
+      ["No recent filings."] ["Accession ", "Primary document unavailable", "https://"]
+    replay ("{\"accessionNumber\":[\"0000829224-25-000114\"],\"form\":[\"10-K\"],"
+      <> "\"filingDate\":[\"2025-11-14\"],\"primaryDocument\":[\"\"]}")
+      ["10-K filed 2025-11-14", "Accession 0000829224-25-000114", "Primary document unavailable"]
+      ["No recent filings.", "https://", "sbux-20250928.htm", "sbux-20240929.htm"]
+  putStrLn "Terminal fixture selection passed (empty rows and missing primary document)"
 
 sinkChild :: String -> FilePath -> [String] -> IO ()
 sinkChild sink binary args = do

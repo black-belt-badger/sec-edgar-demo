@@ -47,11 +47,14 @@ Client 0.1.3.0 at revision zero. The archive install check also extracts
 the generated Stack source archive, builds its Haddock, and runs its
 installed summary and terminal checks from an empty directory.
 
-## Check the offline CLI model
+## Check the Quint models
 
 Run `bash ci/check-quint.sh` from the checkout with Stack 3.11.1, GHC 9.10.3
 and Java 21. The [Quint guide](ci/quint/README.md) records the model bounds,
-CLI witnesses and exact-revision check.
+CLI witnesses and exact-revision check. Run
+`bash ci/check-quint.sh --navigation-terminal` for filing selection and the
+Linux PTY harness model. The real offline witnesses run through
+`ci/verify.sh` and the installed rehearsal.
 
 ## Check the Python inventory
 

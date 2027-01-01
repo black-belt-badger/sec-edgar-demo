@@ -11,4 +11,4 @@ if [[ -v EXPECTED_SHA ]] && [[ "$revision" != "$EXPECTED_SHA" || -n "$changes" ]
 fi
 
 exec stack --stack-yaml ci/quint/stack.yaml --lock-file error-on-write \
-  --system-ghc --no-install-ghc run check-demo-cli
+  --system-ghc --no-install-ghc run check-demo-cli -- "$@"
