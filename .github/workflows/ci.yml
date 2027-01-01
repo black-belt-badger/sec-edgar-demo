@@ -78,3 +78,37 @@ jobs:
           path: .ci/installed.json
           if-no-files-found: error
           include-hidden-files: true
+
+  quint:
+    name: Demo CLI (Quint, ${{ matrix.revision }})
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(github.event_name == 'pull_request' && '["head","merge"]' || '["push"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ matrix.revision == 'head' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d
+        with:
+          ghc-version: '9.10.3'
+          stack-version: '3.11.1'
+          enable-stack: true
+          cabal-update: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cache/quint-tlc
+            ~/.stack/snapshots
+          key: edgar-demo-quint-v1-${{ runner.os }}-${{ runner.arch }}-ghc-9.10.3-stack-3.11.1-${{ hashFiles('ci/quint/stack.yaml', 'ci/quint/stack.yaml.lock', 'ci/quint/package.yaml') }}
+      - name: Check CLI and offline replay model
+        env:
+          EXPECTED_SHA: ${{ matrix.revision == 'head' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash ci/check-quint.sh
