@@ -59,6 +59,54 @@ function expand(group) {
   })
 }
 
+// Resolve each approved owner through the compiler inventory. Caller duties
+// have no declaration, so the key comparison also rejects invented owners.
+function checkOwners(owners, authority, declarations, support) {
+  const local = authority.filter(([, , , owner]) => owner !== 'Caller')
+  check(owners && typeof owners === 'object' && !Array.isArray(owners), 'missing owner records')
+  same('owner ID', local.map(([id]) => id), Object.keys(owners))
+  for (const [id, , , owner] of local) {
+    const qualified = owner
+    const symbol = qualified.split('.').at(-1)
+    // Several programs declare Main.main. The CLI decisions belong to the browser.
+    const matches = declarations.filter(([ctx, mod, , kind, signature]) =>
+      (owner !== 'Main.main' || ctx === 'exe:sec-edgar-demo') && kind === 'TYPE SIGNATURES' &&
+      mod + '.' + symbol === qualified && signature.startsWith(symbol + ' ::'))
+    check(matches.length === 1, 'missing or ambiguous owner declaration ' + id + ' ' + qualified)
+    const [[context, , path]] = matches
+    check(support.some(([ctx, scope]) => ctx === context && expand(scope).includes(id.split('.')[0])),
+      'owner outside context scope ' + id)
+    const fields = typeof owners[id] === 'string' ? owners[id].split(' / ') : []
+    check(fields.length === 3, 'invalid owner record ' + id)
+    check(fields[0] === context, 'owner context differs ' + id)
+    check(fields[1] === path, 'owner source differs ' + id)
+    check(fields[2] === symbol, 'owner symbol differs ' + id)
+  }
+}
+
+// Ordered selection from the pinned Cabal plan. Keep this independent of
+// the editable receipt. After preparation, check-views.mjs --plan verifies
+// the direct dependencies and their labels against the resolved units.
+function checkBuild(build) {
+  const selected = [
+    ['demo app', 'sec-edgar-demo', 'version 0.1.1.0',
+      'exe:sec-edgar-demo depends on sec-edgar-demo-0.1.1.0-inplace'],
+    ['demo app', 'sec-edgar-client', 'version 0.1.3.0',
+      'exe:sec-edgar-demo depends on sec-edgar-client-0.1.3.0-bcddfcfb72de31cd4e790951e50feb92ce65f3500c78271d0cd94cd9e7396ec5'],
+    ['sec-edgar-demo', 'sec-edgar-api', 'version 0.1.3.0',
+      'lib depends on sec-edgar-api-0.1.3.0-0f0aeb251af207784aa8fdafa3016debb1ce3317aba6884ac09b6691523d8c83']
+  ]
+  check(Array.isArray(build) && build.length >= selected.length, 'missing build edge')
+  check(build.length === selected.length, 'unexpected build edge')
+  const labels = ['source', 'target', 'version', 'unit evidence']
+  selected.forEach((expected, i) => {
+    const row = build[i]
+    check(Array.isArray(row) && row.length === labels.length, 'invalid build edge ' + (i + 1))
+    expected.forEach((value, j) =>
+      check(row[j] === value, 'build ' + labels[j] + ' differs at edge ' + (i + 1) + ', expected ' + value))
+  })
+}
+
 function inventory(run) {
   const claims = table(requirements + 'requirements.tsv')
   const ids = claims.map(row => row[0])
@@ -124,6 +172,7 @@ function inventory(run) {
   for (const [ctx,, path, membership] of trace) {
     check(run.members.includes(path) === (membership === 'shipped'), 'distribution ' + ctx + ' ' + path)
   }
+  checkOwners(run.owners, authority, declarations, support)
   return {claims, ids, bindings, routes, trace, declarations, behavior, support, cases, authority}
 }
 
@@ -383,7 +432,7 @@ function archive(root, run, pages, routes, docs) {
 }
 // Independent of the editable receipt and its file checksum. Update these
 // expectations only after comparing the ordered commands with the original
-// successful logs. The two pins cover command/log pairs and historical claims.
+// successful logs and reviewing the plan, archive, input and claim changes.
 function checkReplay(run) {
   const commands = [
     'ci/check-liquid --prepare',
@@ -411,9 +460,19 @@ function checkReplay(run) {
     '12a8e8520778c06bd3f6453c4e023d9d1453ce0cfd862f12db3dee4f5045a2e6', 'replay log differs')
   same('model command', Object.entries(models), Object.entries(run.commands))
   same('model group', Object.keys(models), run.groups.map(([group]) => group))
-  const claims = [run.ears, run.proof, run.date, run.plan, run.tools, run.scope, run.groups, run.limits, run.upstream]
+  checkBuild(run.build)
+  // Pin the reviewed inventories and all remaining metadata, including the
+  // review window, authority and task guidance. Each digest covers the UTF-8
+  // JSON.stringify result in receipt order. New fields require review too.
+  const {steps, commands: replay, owners, build, members, inputs, edges, ...claims} = run
+  check(hash(JSON.stringify(members)) ===
+    '15396daffbb69795ff44ef58d310324a48b20e6de897a121b2df15bd9b14350b', 'reviewed archive members differ')
+  check(hash(JSON.stringify(inputs)) ===
+    'fe464300d88d011e0c81e85c0100bd523c50ee726bafa44780f1bc5e8024bfbd', 'reviewed input inventory differs')
+  check(hash(JSON.stringify(edges)) ===
+    '2ff3ca729a26c2e802878e1fb2c4976dcce90204046c2de5f242791121759cb9', 'reviewed replay edges differ')
   check(hash(JSON.stringify(claims)) ===
-    '1d17a7d823db051946aa66e64f73eb2f2476e737e5a5f011f402c95c4b0cd607', 'reviewed receipt claims differ')
+    'a1b45352dd5381390f567ebb3b515162e678971797e26090460aae97a0116754', 'reviewed receipt claims differ')
 }
 
 async function generate() {
