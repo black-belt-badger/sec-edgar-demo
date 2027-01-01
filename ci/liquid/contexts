@@ -3,4 +3,5 @@ lib
 exe:sec-edgar-demo
 test:spec
 exe:sec-edgar-terminal-smoke
+exe:check-demo-cli
 install base aeson bytestring cabal-origin containers directory filepath process text unix yaml

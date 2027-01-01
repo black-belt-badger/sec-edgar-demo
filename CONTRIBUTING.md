@@ -53,7 +53,9 @@ Run `bash ci/check-quint.sh` from the checkout with Stack 3.11.1, GHC 9.10.3
 and Java 21. The [Quint guide](ci/quint/README.md) records the model bounds,
 CLI witnesses and exact-revision check. Run
 `bash ci/check-quint.sh --navigation-terminal` for filing selection and the
-Linux PTY harness model. The real offline witnesses run through
+Linux PTY harness model. Run `bash ci/check-quint.sh --origins` for the
+installed-origin decisions and `bash ci/verify-install.sh --check-origins`
+for the matching offline checks without installing. The real offline witnesses run through
 `ci/verify.sh` and the installed rehearsal.
 
 ## Check the Python inventory
@@ -96,7 +98,10 @@ runs offline controls that reject missing, duplicate and wrong-revision
 descriptor records. A valid revision-zero record still succeeds alongside
 a different revision. The checker also rejects a substituted archive path,
 a changed source digest and a changed package description in the recorded
-plan. The fresh rehearsal adds evidence for the actual Cabal plan, installed
+plan. Each required dependency is removed separately while the units
+and digests remain present. The checker requires the diagnostic naming
+that dependency and no installed success receipt. The fresh rehearsal
+adds evidence for the actual Cabal plan, installed
 receipts, executable and data.
 
 The archived Haskell terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. With the fixture still missing, help must succeed and the overlong live invocation must report usage. No test needs SEC access.

@@ -39,9 +39,14 @@ checks signed Hackage origins and revision-zero descriptors against the Stack lo
 
 ## Review a run
 
-Expect six authored Haskell sources and six receipts across five contexts.
-All six paths belong to the source distribution. Four contexts use the built
-Cabal component units. The installation driver uses a direct compiler invocation.
+Expect seven authored Haskell sources and seven receipts across six contexts.
+Six paths ship. Five contexts use the built Cabal component units. The
+installation driver uses a direct compiler invocation. The checkout-only
+`exe:check-demo-cli` builds `ci/quint/app/Main.hs` with its own Hpack
+descriptor and the Quint library from the pinned verification tools.
+Hpack generates the root and Quint descriptors from their respective
+`package.yaml` files. The terminal tool has its own Cabal descriptor.
+Keep the root package free of the compiler plugin and model tools.
 The evidence directory holds the revision, plan, source hashes and compiler logs.
 Its paths are local. Retain the directory and inspect it before accepting a pass.
 
@@ -55,7 +60,10 @@ Its paths are local. Retain the directory and inspect it before accepting a pass
 - Plain GHC must accept zero. Liquid Haskell must reject the false positive
   refinement at `passOnePositive` and accept one with a constraint. Removing
   the browser executable must fail the inventory check with the library and
-  tests still present.
+  tests still present. Inspect `runner.diff` for omission of just the Quint
+  receipt and `leak.log` for the separate simulated archive inclusion.
+  Compare `listed` against the actual Cabal tarball’s `members`. The Python
+  inventory also checks Git and both Cabal and Stack distributions.
 - In the browser's executable context, plain GHC must accept both copied
   `classifyArgs` mutations. Liquid Haskell must reject each changed equation
   with a type mismatch. Inspect `counterexamples.tsv` for the mutated source
@@ -69,6 +77,10 @@ Its paths are local. Retain the directory and inspect it before accepting a pass
   copied `selectDescriptor` mutations. Liquid Haskell must reject the
   equations that reject a singleton or select the first of multiple records.
   The same `counterexamples.tsv` records all six controls.
+- [assignments.tsv](assignments.tsv) records the reviewed area, owner and
+  case. Compare against source and the actual witnesses before updating
+  assignments. The preflight compares these fields in both directions
+  with multiplicity to detect swapped owners or lost cases.
 - The [behavior inventory](behaviors.tsv) links the browser and its tooling to
   the ordinary offline witnesses. Use the existing checks for terminal
   lifecycle, installed data, archive identity and public CLI behavior.
@@ -119,7 +131,8 @@ when a different revision appears alongside it.
 The refinement covers presence after filtering. Record identity, lock
 parsing, revision matching and descriptor syntax rely on the Haskell
 implementation and ordinary controls. The installed archive rehearsal
-checks the actual staged archive path and digest, secure Hackage origin
+runs the [origin controls](../quint/README.md#installed-origins) on its
+actual plan and checks the staged archive path and digest, secure Hackage origin
 fields, descriptor digests, dependency edges and installed unit receipts.
 It records a normalized plan and checks the installed binary and fixture
 through offline CLI and PTY runs, including malformed and missing fixture
