@@ -1,0 +1,123 @@
+Context	Module	Source	Kind	Declaration	Disposition	Check or IDs
+lib	Demo.Filings	src/Demo/Filings.hs	TYPE SIGNATURES	decodeSample :: Bytes.ByteString -> Either String [Filing]	library	DEMO-05
+lib	Demo.Filings	src/Demo/Filings.hs	TYPE SIGNATURES	filingDetails :: Filing -> [Text]	library	DEMO-09/10/11
+lib	Demo.Filings	src/Demo/Filings.hs	TYPE SIGNATURES	filingSummary :: Filing -> Text	library	DEMO-06/08
+lib	Demo.Filings	src/Demo/Filings.hs	TYPE SIGNATURES	loadSample :: IO (Either String [Filing])	library	DEMO-04/05/18
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE SIGNATURES	browse :: T.Text -> [Filing] -> IO ()	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE SIGNATURES	classifyArgs :: [String] -> Mode	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE SIGNATURES	handle :: BrickEvent () () -> EventM () (L.List () Filing) ()	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE SIGNATURES	:Main.main :: IO ()	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE SIGNATURES	main :: IO ()	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE SIGNATURES	writeOutput :: IO () -> IO ()	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	TYPE CONSTRUCTORS	data type Mode{0} :: *	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	DATA CONSTRUCTORS	Recorded :: Mode	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	DATA CONSTRUCTORS	Summary :: Mode	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	DATA CONSTRUCTORS	Help :: Mode	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	DATA CONSTRUCTORS	Live :: String -> Mode	support exe:sec-edgar-demo	CLI flag routing
+exe:sec-edgar-demo	Main	app/Main.hs	DATA CONSTRUCTORS	Usage :: Mode	support exe:sec-edgar-demo	CLI flag routing
+test:spec	Demo.FilingsSpec	test/Demo/FilingsSpec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	Recorded sample
+test:spec	Main	test/Spec.hs	TYPE SIGNATURES	:Main.main :: IO ()	support test:spec	Recorded sample
+test:spec	Main	test/Spec.hs	TYPE SIGNATURES	main :: IO ()	support test:spec	Recorded sample
+test:spec	Main	test/Spec.hs	TYPE SIGNATURES	spec :: Spec	support test:spec	Recorded sample
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	awaitMarker ::	excluded from refinement: Termination depends on PTY reads and the external deadline	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	awaitText :: Handle -> Char8.ByteString -> IO (Either String ())	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	capture ::	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	checkDemo :: FilePath -> IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	checkLifecycle :: IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	checkSelectionFixtures :: [(String, String)] -> FilePath -> IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	dialogue ::	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	drain :: Handle -> IO Char8.ByteString	excluded from refinement: Termination depends on the PTY reaching EOF	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	keepTail :: Int -> Char8.ByteString -> Char8.ByteString	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	:Main.main :: IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	main :: IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	minimalEnv :: IO [(String, String)]	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	openTerminal :: IO (Handle, Handle, FilePath)	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	peer :: String -> IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	ptyChild :: FilePath -> FilePath -> [String] -> IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	readTerminal :: Handle -> IO Char8.ByteString	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	require :: String -> Bool -> IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	sinkChild :: String -> FilePath -> [String] -> IO ()	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	sizeTerminal :: CInt -> IO CInt	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	TYPE SIGNATURES	terminal ::	support exe:sec-edgar-terminal-smoke	PTY lifecycle
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	caseLabel :: Int -> String	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	check :: Model -> String -> [String] -> IO Result	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	checkCli :: IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	checkNavigationTerminal :: IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	checkOrigins :: IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	child :: TerminalObservation -> String	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	controls :: [(String, Int, Observation)]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	events :: TerminalObservation -> [String]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	frames :: TerminalObservation -> [Frame]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	:Main.main :: IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	main :: IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	marker :: TerminalObservation -> String	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	outcome :: TerminalObservation -> String	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	owns :: TerminalObservation -> [String]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	printObservation :: Int -> Observation -> IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	printTerminalObservation :: Int -> TerminalObservation -> IO ()	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	processExit :: TerminalObservation -> Int	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	recent :: TerminalObservation -> [String]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	reject :: forall a. String -> Result -> IO a	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	terminalControls ::	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	traceStates :: forall a. FromJSON a => Value -> Parser [a]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE SIGNATURES	violation :: forall a. FromJSON a => String -> Result -> IO [a]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE CONSTRUCTORS	data type Frame{0} :: *	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE CONSTRUCTORS	data type Observation{0} :: *	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE CONSTRUCTORS	data type OriginState{0} :: *	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE CONSTRUCTORS	data type State{0} :: *	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE CONSTRUCTORS	data type TerminalObservation{0} :: *	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	TYPE CONSTRUCTORS	data type TerminalState{0} :: *	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	DATA CONSTRUCTORS	OriginState :: Int -> String -> OriginState	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	DATA CONSTRUCTORS	TerminalState :: Int	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	DATA CONSTRUCTORS	TerminalObservation :: [String]	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	DATA CONSTRUCTORS	Frame :: String -> [String] -> Frame	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	DATA CONSTRUCTORS	State :: Int -> String -> Observation -> State	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	DATA CONSTRUCTORS	Observation :: [String] -> Int -> String -> [String] -> Observation	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Show Observation -- Defined at ci/quint/app/Main.hs:15:17	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Eq Observation -- Defined at ci/quint/app/Main.hs:15:13	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Show Frame -- Defined at ci/quint/app/Main.hs:112:17	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Eq Frame -- Defined at ci/quint/app/Main.hs:112:13	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Show TerminalObservation	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Eq TerminalObservation	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Show OriginState -- Defined at ci/quint/app/Main.hs:198:57	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance Eq OriginState -- Defined at ci/quint/app/Main.hs:198:53	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance FromJSON OriginState	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance FromJSON TerminalState	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance FromJSON TerminalObservation	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance FromJSON Frame -- Defined at ci/quint/app/Main.hs:114:10	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance FromJSON State -- Defined at ci/quint/app/Main.hs:23:10	support exe:check-demo-cli	Quint runner
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	CLASS INSTANCES	instance FromJSON Observation	support exe:check-demo-cli	Quint runner
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	apiRelease :: Release	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	archiveMember ::	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	checkPlan ::	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	cleanRevision :: IO String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	clientRelease :: Release	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	demo :: String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	descriptorPin :: [LockEntry] -> Release -> IO SHA256	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	fixturePath :: FilePath	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	indexState :: String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	installedRehearsal :: IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	:Main.main :: IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	main :: IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	noReceipt :: IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	normalize :: FilePath -> Value -> Value	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	offlineOrigins :: IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	readLock :: FilePath -> IO [LockEntry]	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	rehearse :: FilePath -> FilePath -> String -> IO Value	excluded from refinement: Full installation driver exceeded the 150-second checker limit	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	reject :: String -> IO () -> IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	rejectOrigin :: String -> String -> IO () -> IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	release :: String -> String -> Release	excluded from refinement: Digest literal assertion uses error on invalid input	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	releaseDigest :: Release -> SHA256	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	releaseName :: Release -> String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	releaseVersion :: Release -> String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	require :: String -> Bool -> IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	runChecked ::	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	secureRepo :: String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	selectDescriptor :: [String] -> Maybe String	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	terminalFiles :: [FilePath]	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	verifyLockControls :: SHA256 -> IO ()	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	verifyPlanControls ::	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE SIGNATURES	verifySmoke ::	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE CONSTRUCTORS	type synonym LockEntry{0} :: *	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	TYPE CONSTRUCTORS	data type Release{0} :: *	support install	Installed origins
+install	Main	ci/VerifyInstall.hs	DATA CONSTRUCTORS	Release :: String -> String -> SHA256 -> Release	support install	Installed origins

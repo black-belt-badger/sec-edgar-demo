@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an offline reading guide and a declaration index to the source archive. Record the source checks for the installed browser.
+
 ## 0.1.1.0
 
 - Run `sec-edgar-demo --summary` to print the two recorded filings in SEC

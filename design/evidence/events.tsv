@@ -1,0 +1,4 @@
+From	To	Event	Evidence
+Demo summary	Fixture	Read recorded rows	fixtures/submissions.json
+Demo summary	API decoder	Check issuer and rows	src/Demo/Filings.hs
+Demo summary	Standard output	Print both rows	app/Main.hs
