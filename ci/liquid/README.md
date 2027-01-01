@@ -43,10 +43,19 @@ Expect seven authored Haskell sources and seven receipts across six contexts.
 Six paths ship. Five contexts use the built Cabal component units. The
 installation driver uses a direct compiler invocation. The checkout-only
 `exe:check-demo-cli` builds `ci/quint/app/Main.hs` with its own Hpack
-descriptor and the Quint library from the pinned verification tools.
+descriptor.
 Hpack generates the root and Quint descriptors from their respective
 `package.yaml` files. The terminal tool has its own Cabal descriptor.
 Keep the root package free of the compiler plugin and model tools.
+
+The [Liquid project](cabal.project) builds `check-demo-cli` with `quint-tlc`
+from `fea52dc0411eb53ff1543d8d27f0826af2f0e34f`. The runner's Liquid
+receipt records plugin activation.
+For model results and counterexamples, run `bash ci/check-quint.sh`
+with the [Stack plan](../quint/stack.yaml). It uses `quint-tlc` from
+`11232715bd78db23b829c31a31bfcd56319689dd`. Both builds report
+`0.1.0.0`, but their source trees differ.
+
 The evidence directory holds the revision, plan, source hashes and compiler logs.
 Its paths are local. Retain the directory and inspect it before accepting a pass.
 
