@@ -11,7 +11,10 @@
   and [Client 0.1.3.1](https://hackage.haskell.org/package/sec-edgar-client-0.1.3.1)
   at revision zero for Stack and the installed rehearsal. Keep LTS 24.67 as the default.
 - In the source archive, follow `derived/user/index.md` for offline tasks and
-  `derived/developer/index.md` for the declaration index. The installed checks
+  `derived/developer/index.md` for the declaration index. Online, see the
+  [offline guide](https://github.com/black-belt-badger/sec-edgar-demo/blob/fa377dcd5736a70f4cb1a3276fcaca3308435e00/derived/user/index.md) and
+  [declaration index](https://github.com/black-belt-badger/sec-edgar-demo/blob/fa377dcd5736a70f4cb1a3276fcaca3308435e00/derived/developer/index.md).
+- The installed checks
   test the source and descriptor of each library unit and all six direct dependencies.
 
 ## 0.1.1.0
