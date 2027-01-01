@@ -329,10 +329,17 @@ verifySmoke work path stackRoot executable script installed fixture = do
   checkFixtures
   runChecked empty (("PATH", path) : ("STACK_ROOT", stackRoot) : ("TMPDIR", work) : offline)
     "bash" [script, executable]
+  let noFilings = "{\"cik\":\"829224\",\"filings\":{\"recent\":{\
+                  \\"accessionNumber\":[],\"form\":[],\"filingDate\":[],\"primaryDocument\":[]}}}"
+  mapM_ (`Bytes.writeFile` noFilings) installed
+  emptySummary <- capture ["--summary"]
+  require ("Unexpected empty offline summary: " ++ show emptySummary)
+    (emptySummary == Just (ExitSuccess, "", ""))
+  putStrLn "Empty installed sample produced a successful empty summary"
   mapM_ (`Bytes.writeFile` "{") installed
   reject "file digest mismatch" checkFixtures
-  expectFailure ["--summary"] ("InvalidJson" `isInfixOf`)
-  putStrLn "Malformed installed sample rejected by --summary (empty stdout, exit 1)"
+  forM_ [[], ["--summary"]] $ \args -> expectFailure args ("InvalidJson" `isInfixOf`)
+  putStrLn "Malformed installed sample rejected by browser and --summary (empty stdout, exit 1)"
   mapM_ removeFile installed
   absent <- tryIOError checkFixtures
   require "Missing installed fixture must fail verification" (either isDoesNotExistError (const False) absent)
