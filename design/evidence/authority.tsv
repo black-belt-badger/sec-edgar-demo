@@ -1,0 +1,19 @@
+ID	Source	Basis	Owner
+DEMO-01.r1	CLI mode arity	Demo #47 / ci/liquid/assignments.tsv	Main.classifyArgs
+DEMO-02.r1	CLI flag routing	Demo #47 / ci/liquid/assignments.tsv	Main.main
+DEMO-03.r1	Live input	Demo #47 / ci/liquid/assignments.tsv	Main.main
+DEMO-04.r1	Installed data	Demo #47 / ci/liquid/assignments.tsv	Demo.Filings.loadSample
+DEMO-05.r1	Recorded sample	Demo #47 / ci/liquid/assignments.tsv	Demo.Filings.decodeSample
+DEMO-06.r1	Summary	Demo #47 / ci/liquid/assignments.tsv	Main.main
+DEMO-07.r1	Output failure	Demo #47 / ci/liquid/assignments.tsv	Main.writeOutput
+DEMO-08.r1	Summary	Demo #47 / ci/liquid/assignments.tsv	Demo.Filings.filingSummary
+DEMO-09.r1	Filing identity	Demo #47 / ci/liquid/assignments.tsv	Demo.Filings.filingDetails
+DEMO-10.r1	Navigation	Demo #47 / ci/liquid/assignments.tsv	Main.browse
+DEMO-11.r1	Navigation	Demo #47 / ci/liquid/assignments.tsv	Main.handle
+DEMO-12.r1	Navigation	Demo #47 / ci/liquid/assignments.tsv	Main.handle
+DEMO-13.r1	PTY lifecycle	Demo #47 / ci/liquid/assignments.tsv	Main.checkLifecycle
+DEMO-14.r1	PTY lifecycle	Demo #47 / ci/liquid/assignments.tsv	Main.checkLifecycle
+DEMO-15.r1	Installed origins	Demo #47 / ci/liquid/assignments.tsv	Main.selectDescriptor
+DEMO-16.r1	Installed origins	Demo #47 / ci/liquid/assignments.tsv	Main.checkPlan
+DEMO-17.r1	Fixture identity	Demo #47 / ci/liquid/assignments.tsv	Main.rehearse
+DEMO-18.r1	Installed data	Demo #47 / ci/liquid/assignments.tsv	Main.verifySmoke

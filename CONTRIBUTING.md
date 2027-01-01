@@ -1,5 +1,10 @@
 # Contributing to sec-edgar-demo
 
+For the offline guide, see [reader tasks](derived/user/index.md),
+[claims and declarations](derived/developer/index.md) and the
+[requirements table](design/requirements/requirements.tsv).
+The source guide at `design/requirements/README.md` is checkout only.
+
 For a suspected security issue, [contact the maintainer privately](SECURITY.md) before posting logs or opening a public issue.
 
 Start with the [working agreement](.agents/workflow-v1.md), the [browser guide](README.md) and the owning issue. Describe the caller, a successful example, a counterexample, scope and stopping point. Verify the numbered branch under GitHub Development before editing. See the [reviewer brief](.agents/agents/haskell-reviewer.md) for CLI, library and packaging checks and [human decisions and agent reviews](AGENTS.md#human-decisions-and-agent-reviews) for approval authority and delegation.
@@ -20,7 +25,7 @@ bash ci/verify.sh
 
 This checks generated files, warnings as errors, discovered Hspec tests and the checkout executable. The smoke test checks `--help` and captures `--summary` without a terminal or SEC credentials. It requires both recorded rows in order and empty stderr. The separate [terminal verifier](ci/terminal/stack.yaml) uses the pinned `interactive-process` library for deadlines, process cleanup and separate redirected streams. It checks usage for malformed argument lists, including trailing arguments after a live CIK. It verifies the invalid CIK diagnostic for `--live --help` and the missing and blank user agent diagnostics for a numeric CIK. It opens a local 30×120 PTY for the recorded Starbucks sample, selects the other filing and returns, and quits with q and Esc. It checks failed writes to a full device and a closed pipe and exercises missing markers, early exit, controlled shutdown and timeout cleanup. The verifier also compares the Stack archive fixture with the checkout and prints the archive SHA-256. Keep automated tests offline once dependencies are available.
 
-The [checkout-only Liquid Haskell profile](ci/liquid/README.md) checks the
+The checkout-only Liquid Haskell profile in `ci/liquid/README.md` checks the
 pure classifier's argument arity, the exact number of detail rows for a
 selected filing and the installed rehearsal's singleton descriptor decision.
 Use Hspec to check the actual detail content and the
@@ -50,10 +55,12 @@ installed summary and terminal checks from an empty directory.
 ## Check the Quint models
 
 Run `bash ci/check-quint.sh` from the checkout with Stack 3.11.1, GHC 9.10.3
-and Java 21. The [Quint guide](ci/quint/README.md) records the model bounds,
+and Java 21. The checkout guide at `ci/quint/README.md` records the model bounds,
 CLI witnesses and exact-revision check. Run
 `bash ci/check-quint.sh --navigation-terminal` for filing selection and the
-Linux PTY harness model. The real offline witnesses run through
+Linux PTY harness model. Run `bash ci/check-quint.sh --origins` for the
+installed-origin decisions and `bash ci/verify-install.sh --check-origins`
+for the matching offline checks without installing. The real offline witnesses run through
 `ci/verify.sh` and the installed rehearsal.
 
 ## Check the Python inventory
@@ -65,9 +72,9 @@ clean checkout or stage all intended changes first.
 bash ci/python-guard.sh
 ```
 
-The [pinned guard](ci/python-guard/stack.yaml) checks the Git index and freshly
+The checkout guard pinned in `ci/python-guard/stack.yaml` checks the Git index and freshly
 built Cabal and Stack source distributions against the
-[empty baseline](.python-guard.jsonl). The check prints each archive's digest
+empty checkout baseline in `.python-guard.jsonl`. The check prints each archive's digest
 and the counts for all three inputs. Package commands read the working tree,
 so keep it in sync with the index when checking a change.
 
@@ -96,7 +103,10 @@ runs offline controls that reject missing, duplicate and wrong-revision
 descriptor records. A valid revision-zero record still succeeds alongside
 a different revision. The checker also rejects a substituted archive path,
 a changed source digest and a changed package description in the recorded
-plan. The fresh rehearsal adds evidence for the actual Cabal plan, installed
+plan. Each required dependency is removed separately while the units
+and digests remain present. The checker requires the diagnostic naming
+that dependency and no installed success receipt. The fresh rehearsal
+adds evidence for the actual Cabal plan, installed
 receipts, executable and data.
 
 The archived Haskell terminal smoke test runs the installed executable through pipes and a PTY from an empty directory with no `sec_edgar_demo_datadir` override. The check compares the installed fixture to the archive, then corrupts and removes only the disposable installed copies. The summary must reject malformed JSON. Both the summary and the browser must report a missing installed file. Each failure must exit 1 with a diagnostic on stderr and empty stdout. With the fixture still missing, help must succeed and the overlong live invocation must report usage. No test needs SEC access.

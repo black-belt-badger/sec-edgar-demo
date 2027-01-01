@@ -1,0 +1,8 @@
+Context	Module	Source	Archive	Source digest	Constraints	Role	Check
+lib	Demo.Filings	src/Demo/Filings.hs	shipped	eaad5104e9aaecc895ca100d34f4e7005b016e263893801de52f5db5ac1cb0f5	1	DEMO-04/05/08/09	Filing identity
+exe:sec-edgar-demo	Main	app/Main.hs	shipped	ae819333038ef4bf8fbc7b39c6efd984a882ce8afedf7974e3956f42c2b2363d	44	DEMO-01–12	CLI flag routing
+test:spec	Demo.FilingsSpec	test/Demo/FilingsSpec.hs	shipped	64ce7f092ac652526e1a20f06a45a3b332139d6b600adac0acdb1f1f6c806763	0	DEMO-04/05/08/09	Recorded sample
+test:spec	Main	test/Spec.hs	shipped	2fbd14b119a40eaca54f6255686c7cfbe8ff26a9c18d79ec474a61225232d324	0	DEMO-04/05/08/09	Recorded sample
+exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs	shipped	cf95bcafa8b34b49e935847ae6bb5f88f024e56f9be428756af4254e896f19ed	44021	DEMO-01–03 DEMO-06–14	PTY lifecycle
+exe:check-demo-cli	Main	ci/quint/app/Main.hs	checkout	eda9a58b7a8e7cceb76073c767f04fefb1f2c06d6523ca48f5131b3728f91da0	0	DEMO-01–18	Quint runner
+install	Main	ci/VerifyInstall.hs	shipped	56cc9a4f98ce7932a9a639af0d420b3a83824b375ef1bf48661efde82af293f0	768	DEMO-15–18	Installed origins

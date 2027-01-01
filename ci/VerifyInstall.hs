@@ -4,18 +4,19 @@ module Main (main) where
 
 import Control.Exception (bracket)
 import Control.Monad (forM_, unless, void)
-import Data.Aeson (Value(..), eitherDecodeStrict', encode, object, withObject, (.:), (.:?), (.=))
+import Data.Aeson (Value(..), toJSON, eitherDecodeStrict', encode, object, withObject, (.:), (.:?), (.=))
 import qualified Data.Aeson.KeyMap as Keys
 import Data.Aeson.Types (parseEither)
 import qualified Data.ByteString as Bytes
 import qualified Data.ByteString.Lazy as Lazy
+import Data.Foldable (toList)
 import Data.List (isInfixOf, isPrefixOf, isSuffixOf, stripPrefix)
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 import qualified Data.Yaml as Yaml
 import System.Directory
   ( canonicalizePath, copyFile, createDirectory, createDirectoryIfMissing
-  , getCurrentDirectory, getTemporaryDirectory, listDirectory, removeFile, removePathForcibly, renameFile
+  , doesPathExist, withCurrentDirectory, getCurrentDirectory, getTemporaryDirectory, listDirectory, removeFile, removePathForcibly, renameFile
   )
 import System.Environment (getArgs, getEnv)
 import System.Exit (ExitCode(..), die)
@@ -71,8 +72,9 @@ main = do
   args <- getArgs
   outcome <- tryIOError $ case args of
     [] -> installedRehearsal
-    ["--help"] -> putStrLn "Usage: bash ci/verify-install.sh"
-    _ -> fail "Usage: bash ci/verify-install.sh"
+    ["--check-origins"] -> offlineOrigins
+    ["--help"] -> putStrLn "Usage: bash ci/verify-install.sh [--check-origins]"
+    _ -> fail "Usage: bash ci/verify-install.sh [--check-origins]"
   either (die . ("Installed rehearsal: " ++) . ioeGetErrorString) pure outcome
 
 require :: String -> Bool -> IO ()
@@ -149,6 +151,7 @@ rehearse root work revision = do
   apiDescriptor <- descriptorPin lockEntries apiRelease
   clientDescriptor <- descriptorPin lockEntries clientRelease
   verifyLockControls apiDescriptor
+  noReceipt
 
   writeFile (work </> "cabal.project") ("packages: ./" ++ archiveName ++ "\n")
   runCabal work ["update"]
@@ -176,6 +179,7 @@ rehearse root work revision = do
   putStrLn ("sec-edgar-client@rev:0 Cabal SHA-256 " ++ show clientDescriptor)
 
   verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor clientDescriptor
+  noReceipt
   verifySmoke work path stackRoot executable (work </> terminalSource </> "ci/terminal-smoke.sh") installed fixtures
   reportPlan <- either fail pure (eitherDecodeStrict' rawPlan)
   pure (object
@@ -238,19 +242,65 @@ descriptorPin entries lib = do
                          all (`elem` ['0'..'9']) size -> pure digest
     _ -> fail ("Expected one revision-zero Cabal descriptor for " ++ package ++ " in Stack lock")
 
+-- Exercise the real lock and plan checks without solving, installing or
+-- writing a receipt. The local file stands for the staged tarball only here.
+offlineOrigins :: IO ()
+offlineOrigins = do
+  entries <- readLock "stack.yaml.lock"
+  api <- descriptorPin entries apiRelease
+  client <- descriptorPin entries clientRelease
+  tmp <- getTemporaryDirectory >>= canonicalizePath
+  bracket (mkdtemp (tmp </> "demo-origins-")) removePathForcibly $ \work -> withCurrentDirectory work $ do
+    verifyLockControls api
+    let archive = work </> "sample.tar.gz"
+        bytes = "offline archive identity"
+        digest = sha256 bytes
+        version = "0.1.1.0"
+        row :: String -> String -> String -> [String] -> Value
+        row ident name component parents = object $
+          [ "type" .= String "configured", "style" .= String "global"
+          , "id" .= ident, "pkg-name" .= name, "component-name" .= component
+          , "depends" .= parents, "exe-depends" .= ([] :: [String]) ] ++
+          if name == demo then
+            [ "pkg-version" .= version, "pkg-src-sha256" .= show digest
+            , "pkg-src" .= object ["type" .= String "local-tar", "path" .= archive] ]
+          else
+            let (lib, pin) = if name == releaseName apiRelease then (apiRelease, api) else (clientRelease, client)
+            in [ "pkg-version" .= releaseVersion lib, "pkg-src-sha256" .= show (releaseDigest lib)
+               , "pkg-cabal-sha256" .= show pin
+               , "pkg-src" .= object ["type" .= String "repo-tar",
+                   "repo" .= object ["type" .= String "secure-repo", "uri" .= secureRepo]] ]
+        plan = object
+          [ "cabal-version" .= String "3.16.1.0", "compiler-id" .= String "ghc-9.10.3"
+          , "compiler-abi" .= String "fixture", "arch" .= String "x86_64", "os" .= String "linux"
+          , "install-plan" .=
+            [ row "api" "sec-edgar-api" "lib" []
+            , row "internal" "sec-edgar-client" "lib:client-internal" ["api"]
+            , row "client" "sec-edgar-client" "lib" ["internal"]
+            , row "library" demo "lib" ["api"]
+            , row "browser" demo "exe:sec-edgar-demo" ["library","api","client"] ] ]
+    Bytes.writeFile archive bytes
+    verifyPlanControls work (Lazy.toStrict (encode plan)) archive version digest api client
+
+noReceipt :: IO ()
+noReceipt = do
+  present <- doesPathExist (".ci" </> "installed.json")
+  require "Premature installed success receipt" (not present)
+
 verifyLockControls :: SHA256 -> IO ()
 verifyLockControls descriptor = do
   let package = releaseName apiRelease ++ "-" ++ releaseVersion apiRelease
-      entry rev = (Just (package ++ rev), Just (package ++ "@sha256:" ++ show descriptor ++ ",1"))
-      correct = entry "@rev:0"
-      wrongRevision = entry "@rev:1"
+      entry rev digest = (Just (package ++ rev), Just (package ++ "@sha256:" ++ show digest ++ ",1"))
+      correct = entry "@rev:0" descriptor
+      wrongRevision = entry "@rev:1" (sha256 "other descriptor")
       check entries = descriptorPin entries apiRelease
       diagnostic = "Expected one revision-zero Cabal descriptor for " ++ package ++ " in Stack lock"
-  selected <- check [wrongRevision, correct]
-  require "Expected the matching revision-zero Cabal descriptor" (selected == descriptor)
-  forM_ [[], [correct, correct], [wrongRevision]] $ \entries ->
-    reject diagnostic (void (check entries))
-  putStrLn "Missing, duplicate and wrong-revision Stack lock records were rejected"
+  forM_ [("O00", [correct]), ("O01", [wrongRevision, correct])] $ \(label, entries) -> do
+    selected <- check entries
+    require "Expected the matching revision-zero Cabal descriptor" (selected == descriptor)
+    putStrLn (label ++ " selected revision zero")
+  forM_ [("O02 missing", []), ("O03 duplicate", [correct, correct]), ("O04 wrong only", [wrongRevision])] $
+    \(label, entries) -> rejectOrigin label diagnostic (void (check entries))
 
 checkPlan :: Plan -> FilePath -> String -> SHA256 -> SHA256 -> SHA256
           -> IO (Unit, Unit, Component, Unit, Unit, Unit)
@@ -259,7 +309,8 @@ checkPlan plan archive version archiveHash apiDescriptor clientDescriptor = do
       fromHackage lib unit descriptor =
         void (verifyOrigin unit (releaseVersion lib) (FromHackage secureRepo (releaseDigest lib) descriptor))
       fromArchive unit = void (verifyOrigin unit version (FromArchive archive archiveHash))
-      needs component parents = Set.fromList (map unitId parents) `Set.isSubsetOf` depends component
+      needs edge component parent =
+        require ("Missing dependency " ++ edge) (Set.member (unitId parent) (depends component))
   (lib, libComponent) <- target demo "lib"
   (exe, exeComponent) <- target demo ("exe:" ++ demo)
   (api, _) <- target (releaseName apiRelease) "lib"
@@ -268,9 +319,12 @@ checkPlan plan archive version archiveHash apiDescriptor clientDescriptor = do
   mapM_ fromArchive [lib, exe]
   fromHackage apiRelease api apiDescriptor
   forM_ [client, internal] $ \unit -> fromHackage clientRelease unit clientDescriptor
-  require "Expected Demo and EDGAR unit dependencies"
-    (needs libComponent [api] && needs exeComponent [lib, api, client]
-      && needs clientComponent [internal] && needs internalComponent [api])
+  needs "Demo library -> API" libComponent api
+  needs "Demo executable -> library" exeComponent lib
+  needs "Demo executable -> API" exeComponent api
+  needs "Demo executable -> Client" exeComponent client
+  needs "Client -> internal" clientComponent internal
+  needs "internal -> API" internalComponent api
   pure (lib, exe, exeComponent, api, client, internal)
 
 verifyPlanControls :: FilePath -> Bytes.ByteString -> FilePath -> String -> SHA256 -> SHA256 -> SHA256 -> IO ()
@@ -287,7 +341,7 @@ verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor 
         _ -> row
       check valueToVerify = do
         parsed <- either fail pure (decodePlan (Lazy.toStrict (encode valueToVerify)))
-        void (checkPlan parsed stagedArchive version archiveHash apiDescriptor clientDescriptor)
+        checkPlan parsed stagedArchive version archiveHash apiDescriptor clientDescriptor
       adjust key update fields = maybe fields (\valueAtKey -> Keys.insert key (update valueAtKey) fields) (Keys.lookup key fields)
       fakeDigest = String (Text.pack (show (sha256 "different bytes")))
       alternate = work </> "alternate.tar.gz"
@@ -295,13 +349,40 @@ verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor 
         Object fields -> Object (Keys.insert "path" (String (Text.pack alternate)) fields)
         _ -> source)
   copyFile stagedArchive alternate
-  check value
-  reject "canonical path mismatch" (check (substitute (Text.pack demo) movedArchive value))
-  reject "source digest mismatch"
-    (check (substitute (Text.pack demo) (Keys.insert "pkg-src-sha256" fakeDigest) value))
-  reject "descriptor digest mismatch"
-    (check (substitute (Text.pack (releaseName apiRelease)) (Keys.insert "pkg-cabal-sha256" fakeDigest) value))
-  putStrLn "Substituted archive path, source digest and Cabal descriptor were rejected"
+  (lib, exe, _, api, client, internal) <- check value
+  putStrLn "O05 accepted intact origins and dependencies"
+  let refuse label diagnostic edited = do
+        require ("No mutation for " ++ label) (edited /= value)
+        rejectOrigin label diagnostic (void (check edited))
+      -- Identify both ends by the selected unit IDs. Keep all units,
+      -- digests and every other dependency unchanged.
+      sever parent child fields
+        | Keys.lookup "id" fields == Just (toJSON (unitId parent)) =
+            adjust "depends" (removeDependency (unitId child)) fields
+        | otherwise = fields
+      removeDependency ident (Array xs) = toJSON (filter (/= toJSON ident) (toList xs))
+      removeDependency _ other = other
+      edge label diagnostic package parent child =
+        refuse label ("Missing dependency " ++ diagnostic)
+          (substitute (Text.pack package) (sever parent child) value)
+  refuse "O06" "canonical path mismatch" (substitute (Text.pack demo) movedArchive value)
+  refuse "O07" "source digest mismatch"
+    (substitute (Text.pack demo) (Keys.insert "pkg-src-sha256" fakeDigest) value)
+  refuse "O08" "descriptor digest mismatch"
+    (substitute (Text.pack (releaseName apiRelease)) (Keys.insert "pkg-cabal-sha256" fakeDigest) value)
+  edge "O09" "Client -> internal" "sec-edgar-client" client internal
+  edge "O10" "internal -> API" "sec-edgar-client" internal api
+  edge "O11" "Demo library -> API" demo lib api
+  edge "O12" "Demo executable -> library" demo exe lib
+  edge "O13" "Demo executable -> API" demo exe api
+  edge "O14" "Demo executable -> Client" demo exe client
+  void (check value)
+
+rejectOrigin :: String -> String -> IO () -> IO ()
+rejectOrigin label diagnostic action = do
+  reject diagnostic action
+  noReceipt
+  putStrLn (label ++ " rejected with " ++ diagnostic ++ ", no installed receipt")
 
 reject :: String -> IO () -> IO ()
 reject diagnostic action = do

@@ -1,0 +1,105 @@
+[
+  {
+    "slug": "summary",
+    "title": "Print the recorded filings",
+    "prompt": "Will an old file reference add more rows to the summary?",
+    "answer": "No. The recorded Starbucks excerpt gives two recent rows, newest first in this sample. `loadSample` reads the packaged fixture. `decodeSample` checks CIK 829224 and interprets the recent rows through the pinned API. There is no request for history or primary documents. The filing dates differ from the capture date of 6 December 2026 UTC.\n\nWith the installed application, run `sec-edgar-demo --summary` in an empty directory with no data override. The command below builds and runs from the archive. Compare stdout only. Neither needs a terminal or a User-Agent.",
+    "ids": [
+      "DEMO-06.r1",
+      "DEMO-04.r1",
+      "DEMO-05.r1",
+      "DEMO-07.r1",
+      "DEMO-08.r1",
+      "DEMO-18.r1"
+    ],
+    "command": "stack --system-ghc --no-install-ghc --lock-file error-on-write run sec-edgar-demo -- --summary",
+    "source": "src/Demo/Filings.hs",
+    "start": "filingSummary :: Filing -> Text",
+    "count": 2,
+    "digest": "3fd180e1c26542418fd45cf931afa35ab5731a11655bc85b012a193ee0cb00e1",
+    "output": [
+      "10-K 2025-11-14 0000829224-25-000114",
+      "10-K 2024-11-20 0000829224-24-000057"
+    ],
+    "failure": "Empty recent rows produce no lines and success. Missing or corrupt data produces a diagnostic on stderr and a nonzero exit with no rows. A failed write is also an error. Test fixture SHA-256 · `f589e86103ddca761d0dec406f40eb94744719b45a3d12d59472f8febbb7b74f`.",
+    "files": [
+      "fixtures/submissions.json",
+      "app/Main.hs"
+    ]
+  },
+  {
+    "slug": "browser",
+    "title": "Check the selected filing",
+    "prompt": "If the primary URL is unavailable, does the selection disappear?",
+    "answer": "The heading and accession remain. The document row reads `Primary document unavailable`. With no selection the screen reads `No recent filings.` instead. Start the recorded browser without arguments. Down selects 2024 and Up returns to 2025. Quit with q, then run again and quit with Esc.\n\nFor unattended checks on Linux, use the commands below. The separate terminal plan requires the build tools described in `CONTRIBUTING.md`. Its local pseudo-terminal has 30 rows and 120 columns.",
+    "ids": [
+      "DEMO-09.r1",
+      "DEMO-10.r1",
+      "DEMO-11.r1",
+      "DEMO-12.r1",
+      "DEMO-13.r1",
+      "DEMO-14.r1"
+    ],
+    "command": "stack --system-ghc --no-install-ghc --lock-file error-on-write build sec-edgar-demo\nbinary=$(stack --system-ghc --no-install-ghc --lock-file error-on-write exec -- which sec-edgar-demo)\nstack --system-ghc --no-install-ghc --lock-file error-on-write exec -- bash ci/terminal-smoke.sh --self-test\nstack --system-ghc --no-install-ghc --lock-file error-on-write exec -- bash ci/terminal-smoke.sh \"$binary\"",
+    "source": "src/Demo/Filings.hs",
+    "start": "filingDetails :: Filing -> [Text]",
+    "count": 6,
+    "digest": "42f1fc715f244d0b0f4104eba8ebb71ed150b445f02ce29b96814ef777e852e2",
+    "output": [
+      "PTY lifecycle checks passed (bounded EOF diagnostics, early exit, controlled shutdown, callback and timeout cleanup)",
+      "Malformed argument lists reported usage on stderr before live configuration",
+      "Redirected --summary passed (both filings in SEC order, empty stderr)",
+      "Redirected --summary and --help reported a full device and a closed pipe",
+      "Terminal fixture selection passed (empty rows and missing primary document)",
+      "Terminal smoke passed (navigation, q/Esc and live-mode configuration)"
+    ],
+    "failure": "The test uses disposable fixtures for absent URLs and empty rows. It also checks EOF diagnostics and cleanup under timeouts. Its validation probes stop before any SEC request. These are Linux observations.",
+    "files": [
+      "fixtures/submissions.json",
+      "test/Demo/FilingsSpec.hs",
+      "ci/terminal/Main.hs",
+      "ci/terminal-smoke.sh"
+    ]
+  },
+  {
+    "slug": "origins",
+    "title": "Verify the installed library sources",
+    "prompt": "Could the right version number conceal the wrong source?",
+    "answer": "Yes. The installer checks the Demo library and executable against one local archive. It requires the signed Hackage origins of API and Client 0.1.3.0 at revision zero, including the Client internal unit. The reviewed installation used index state `2026-12-30T20:45:55Z`. Its SHA-256 values were\n\n- API · source `9172111b064d5c3c762634e81c3ddc06e2256e19f08bc7ac5cfc6b5515eb9a82` · Cabal `f65f88349bc7a2f006f07ff681bc24d4bab33d33086d3d25cf5d5ae58db6953e`\n- CLIENT · source `91575975116c94880572a82ab9cc03131cf081ea0981c133db71397dc0624ea5` · Cabal `e992b3d81964a436f91d8b42432d81aa86b577d0cc66b88534caf614e9295828`\n\nMatch these against `stack.yaml.lock`, the source table in `CONTRIBUTING.md` and the actual installation plan. The local controls below use a synthetic plan. They check the selection and dependency rules without installing. Prepare the separate `ci/install/stack.yaml` dependencies first. The excerpt is from the earlier rehearsal. Require a fresh result for the current tool pin.",
+    "ids": [
+      "DEMO-15.r1",
+      "DEMO-16.r1",
+      "DEMO-17.r1",
+      "DEMO-18.r1"
+    ],
+    "command": "bash ci/verify-install.sh --check-origins",
+    "source": "ci/VerifyInstall.hs",
+    "start": "selectDescriptor :: [String] -> Maybe String",
+    "count": 4,
+    "digest": "0dda22bc506d4801a61e078da9047f14e959f16cb5a95c99cffbbbcd52aaccc5",
+    "output": [
+      "O00 selected revision zero",
+      "O01 selected revision zero",
+      "O02 missing rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.0 in Stack lock, no installed receipt",
+      "O03 duplicate rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.0 in Stack lock, no installed receipt",
+      "O04 wrong only rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.0 in Stack lock, no installed receipt",
+      "O05 accepted intact origins and dependencies",
+      "O06 rejected with canonical path mismatch, no installed receipt",
+      "O07 rejected with source digest mismatch, no installed receipt",
+      "O08 rejected with descriptor digest mismatch, no installed receipt",
+      "O09 rejected with Missing dependency Client -> internal, no installed receipt",
+      "O10 rejected with Missing dependency internal -> API, no installed receipt",
+      "O11 rejected with Missing dependency Demo library -> API, no installed receipt",
+      "O12 rejected with Missing dependency Demo executable -> library, no installed receipt",
+      "O13 rejected with Missing dependency Demo executable -> API, no installed receipt",
+      "O14 rejected with Missing dependency Demo executable -> Client, no installed receipt"
+    ],
+    "failure": "One matching revision zero can coexist with revision one. A missing, duplicate or wrong-only match fails. Even intact digests cannot compensate for a missing dependency. These controls issue no installed receipt. Actual installation needs a clean checkout, signed index preparation and the [separate rehearsal](../../CONTRIBUTING.md#installed-archive-rehearsal). Compare `.ci/installed.json` with the reviewed archive before relying on an installed result.",
+    "files": [
+      "stack.yaml.lock",
+      "ci/VerifyInstall.hs",
+      "ci/install/stack.yaml",
+      "ci/install/stack.yaml.lock"
+    ]
+  }
+]

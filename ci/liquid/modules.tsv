@@ -3,4 +3,5 @@ exe:sec-edgar-demo	Main	app/Main.hs
 test:spec	Demo.FilingsSpec	test/Demo/FilingsSpec.hs
 test:spec	Main	test/Spec.hs
 exe:sec-edgar-terminal-smoke	Main	ci/terminal/Main.hs
+exe:check-demo-cli	Main	ci/quint/app/Main.hs
 install	Main	ci/VerifyInstall.hs

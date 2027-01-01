@@ -1,0 +1,77 @@
+Context	Obligation
+.github/workflows/ci.yml	Build
+.github/workflows/ci.yml	check CONTRIBUTING.md
+ci/check-liquid	Proof
+ci/check-liquid	check Activation
+ci/check-quint.sh	Models
+ci/check-quint.sh	check Quint runner
+ci/python-guard.sh	Packaging
+ci/python-guard.sh	check Packaging
+ci/terminal-smoke.sh	Terminal
+ci/terminal-smoke.sh	check PTY lifecycle
+ci/terminal/terminal.c	Terminal
+ci/terminal/terminal.c	check ci/terminal/Main.hs
+ci/verify-install.sh	Installation
+ci/verify-install.sh	check Installed origins
+ci/verify.sh	Build
+ci/verify.sh	check Fixture identity
+exe:check-demo-cli	DEMO-01
+exe:check-demo-cli	DEMO-02
+exe:check-demo-cli	DEMO-03
+exe:check-demo-cli	DEMO-04
+exe:check-demo-cli	DEMO-05
+exe:check-demo-cli	DEMO-06
+exe:check-demo-cli	DEMO-07
+exe:check-demo-cli	DEMO-08
+exe:check-demo-cli	DEMO-09
+exe:check-demo-cli	DEMO-10
+exe:check-demo-cli	DEMO-11
+exe:check-demo-cli	DEMO-12
+exe:check-demo-cli	DEMO-13
+exe:check-demo-cli	DEMO-14
+exe:check-demo-cli	DEMO-15
+exe:check-demo-cli	DEMO-16
+exe:check-demo-cli	DEMO-17
+exe:check-demo-cli	DEMO-18
+exe:check-demo-cli	check Quint runner
+exe:sec-edgar-demo	DEMO-01
+exe:sec-edgar-demo	DEMO-02
+exe:sec-edgar-demo	DEMO-03
+exe:sec-edgar-demo	DEMO-04
+exe:sec-edgar-demo	DEMO-05
+exe:sec-edgar-demo	DEMO-06
+exe:sec-edgar-demo	DEMO-07
+exe:sec-edgar-demo	DEMO-08
+exe:sec-edgar-demo	DEMO-09
+exe:sec-edgar-demo	DEMO-10
+exe:sec-edgar-demo	DEMO-11
+exe:sec-edgar-demo	DEMO-12
+exe:sec-edgar-demo	check CLI flag routing
+exe:sec-edgar-terminal-smoke	DEMO-01
+exe:sec-edgar-terminal-smoke	DEMO-02
+exe:sec-edgar-terminal-smoke	DEMO-03
+exe:sec-edgar-terminal-smoke	DEMO-06
+exe:sec-edgar-terminal-smoke	DEMO-07
+exe:sec-edgar-terminal-smoke	DEMO-08
+exe:sec-edgar-terminal-smoke	DEMO-09
+exe:sec-edgar-terminal-smoke	DEMO-10
+exe:sec-edgar-terminal-smoke	DEMO-11
+exe:sec-edgar-terminal-smoke	DEMO-12
+exe:sec-edgar-terminal-smoke	DEMO-13
+exe:sec-edgar-terminal-smoke	DEMO-14
+exe:sec-edgar-terminal-smoke	check PTY lifecycle
+install	DEMO-15
+install	DEMO-16
+install	DEMO-17
+install	DEMO-18
+install	check Installed origins
+lib	DEMO-04
+lib	DEMO-05
+lib	DEMO-08
+lib	DEMO-09
+lib	check Filing identity
+test:spec	DEMO-04
+test:spec	DEMO-05
+test:spec	DEMO-08
+test:spec	DEMO-09
+test:spec	check Recorded sample

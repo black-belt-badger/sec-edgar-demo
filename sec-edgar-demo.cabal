@@ -42,6 +42,41 @@ extra-source-files:
     stack.yaml.lock
 extra-doc-files:
     CHANGELOG.md
+    design/past.md
+    design/present.md
+    design/future.md
+    design/requirements/requirements.tsv
+    .agents/HARNESS.md
+    derived/manifest.json
+    derived/user/browser.md
+    derived/user/index.md
+    derived/user/origins.md
+    derived/user/summary.md
+    derived/developer/DEMO-01.r1.md
+    derived/developer/DEMO-02.r1.md
+    derived/developer/DEMO-03.r1.md
+    derived/developer/DEMO-04.r1.md
+    derived/developer/DEMO-05.r1.md
+    derived/developer/DEMO-06.r1.md
+    derived/developer/DEMO-07.r1.md
+    derived/developer/DEMO-08.r1.md
+    derived/developer/DEMO-09.r1.md
+    derived/developer/DEMO-10.r1.md
+    derived/developer/DEMO-11.r1.md
+    derived/developer/DEMO-12.r1.md
+    derived/developer/DEMO-13.r1.md
+    derived/developer/DEMO-14.r1.md
+    derived/developer/DEMO-15.r1.md
+    derived/developer/DEMO-16.r1.md
+    derived/developer/DEMO-17.r1.md
+    derived/developer/DEMO-18.r1.md
+    derived/developer/index.md
+    derived/diagrams/build.md
+    derived/diagrams/replay.md
+    derived/diagrams/build.svg
+    derived/diagrams/replay.svg
+    derived/diagrams/build.puml
+    derived/diagrams/replay.puml
 data-files:
     fixtures/submissions.json
 

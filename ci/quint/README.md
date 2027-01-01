@@ -126,3 +126,36 @@ and the full expected terminal fingerprint for its paired case.
 | `callbackLeakStep` | P03 | The helper leaves its reader descriptors owned after the callback abort. |
 | `blockedPeerStep` | P04 | The timed-out peer remains alive at return. |
 | `lostTimeoutStep` | P04 | The timeout is misclassified as a callback failure. |
+
+## Installed origins
+
+Run `bash ci/check-quint.sh --origins` and
+`bash ci/verify-install.sh --check-origins`. The first command checks
+[DemoOrigins.qnt](DemoOrigins.qnt). The second replays
+[the installer’s own decisions](../VerifyInstall.hs) offline against the
+locked descriptors and a five-unit Cabal plan fixture. Each control starts
+from intact evidence. The verifier checks the diagnostic and the absence
+of an installed success receipt after each refusal. It rechecks the intact
+plan at the end. The full installation repeats the controls on its actual
+plan before writing `.ci/installed.json`.
+
+| IDs | Observation | Rejected change |
+| --- | --- | --- |
+| O00, O01 | Select the revision-zero digest alone or after revision one with a different digest | Count all records or choose the first revision |
+| O02, O03, O04 | Reject no match, duplicate zero or only revision one | Supply a default, keep the first duplicate or fall back to another revision |
+| O05 | Accept both local Demo units and the three published library units with intact origins and dependencies | The following cases change one condition each |
+| O06, O07, O08 | Refuse a different path with identical bytes, a substituted source digest or a changed API descriptor digest | Ignore the corresponding comparison |
+| O09, O10 | Require Client → internal and internal → API separately | Keep all units and hashes while removing just that direct dependency |
+| O11–O14 | Require library → API, executable → library, executable → API and executable → Client | Drop one direct dependency at a time |
+
+The model traverses the 15 cases once, with pending and decided states.
+The checker requires 30 distinct states and an empty queue, replays all
+15 verdicts through `noCompleteReplay`, then checks the exact prefix and
+first differing verdict of 14 faults under `exactOrigins`. Both types of
+witness require TLC exit 12. Lock lists have at most two records for one
+package and version. Path and digest values are equality classes. The
+offline fixture uses a small regular file for path and byte comparison.
+Only the installation checks the signed index selection, actual archive,
+store receipts, executable and terminal behavior. These are local Demo
+installation checks. They grant no live access or general filesystem
+or kernel guarantee.

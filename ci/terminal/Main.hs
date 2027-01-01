@@ -117,18 +117,13 @@ checkSelectionFixtures environment binary = do
         replay recent expected absent = do
           Bytes.writeFile fixture ("{\"cik\":\"829224\",\"filings\":{\"recent\":" <> recent <> "}}")
           (code, ((), output)) <- terminal 5000000 fixtureEnv binary [] (const (pure ())) $ \master -> do
-            let awaitScreen previous = do
-                  chunk <- readTerminal master
-                  let screen = previous <> chunk
-                  require ("Unexpected selection text: " ++ show screen)
-                    (not (any (`Bytes.isInfixOf` screen) absent))
-                  if all (`Bytes.isInfixOf` screen) expected
-                    then Bytes.hPut master "q"
-                    else do
-                      require ("Terminal ended before selection markers: " ++ show (expected, screen))
-                        (not (Bytes.null chunk))
-                      awaitScreen (keepTail 1800 screen)
-            awaitScreen Bytes.empty
+            seen <- awaitMarker master $ \screen -> do
+              require ("Unexpected selection text: " ++ show screen)
+                (not (any (`Bytes.isInfixOf` screen) absent))
+              pure (all (`Bytes.isInfixOf` screen) expected)
+            case seen of
+              Left screen -> fail ("Terminal ended before selection markers: " ++ show (expected, screen))
+              Right () -> Bytes.hPut master "q"
           require ("Unexpected fixture terminal completion: " ++ show (code, output))
             (code == ExitSuccess && not (any (`Bytes.isInfixOf` output) absent))
     createDirectory fixtures
@@ -204,20 +199,30 @@ readTerminal master = Bytes.hGetSome master 8192 `catchIOError` \err ->
 keepTail :: Int -> Bytes.ByteString -> Bytes.ByteString
 keepTail count bytes = Bytes.drop (Bytes.length bytes - count) bytes
 
-awaitMarker :: Handle -> Bytes.ByteString -> IO (Either String ())
-awaitMarker master marker = go Bytes.empty
+-- Both dialogues retain the same bounded tail between reads. The child
+-- deadline bounds the wait when the peer neither exits nor draws a marker.
+awaitMarker :: Handle -> (Bytes.ByteString -> IO Bool) -> IO (Either Bytes.ByteString ())
+awaitMarker master check = go Bytes.empty
   where
     go previous = do
       chunk <- readTerminal master
       let output = previous <> chunk
-      if marker `Bytes.isInfixOf` output then pure (Right ())
+      ready <- check output
+      if ready then pure (Right ())
       else if Bytes.null chunk
-        then pure (Left ("Terminal ended before " ++ show marker ++ ": " ++ show output))
+        then pure (Left output)
         else go (keepTail 1800 output)
+
+awaitText :: Handle -> Bytes.ByteString -> IO (Either String ())
+awaitText master marker = do
+  seen <- awaitMarker master (pure . Bytes.isInfixOf marker)
+  pure $ case seen of
+    Left output -> Left ("Terminal ended before " ++ show marker ++ ": " ++ show output)
+    Right () -> Right ()
 
 dialogue :: Handle -> Bytes.ByteString -> [(Bytes.ByteString, Bytes.ByteString)] -> IO (Either String ())
 dialogue master marker steps = do
-  ready <- awaitMarker master marker
+  ready <- awaitText master marker
   case (ready, steps) of
     (Right (), (key, next):rest) -> Bytes.hPut master key >> dialogue master next rest
     _ -> pure ready
@@ -235,7 +240,7 @@ checkLifecycle = do
   environment <- minimalEnv
   let expectEnded mode expectedCode checkTranscript = do
         (code, (seen, _)) <- terminal 5000000 environment self ["--peer", mode] (const (pure ())) $
-          \master -> awaitMarker master "missing-marker"
+          \master -> awaitText master "missing-marker"
         let reportsTranscript message =
               all (`isInfixOf` message) ["Terminal ended before", "missing-marker"]
                 && checkTranscript message
@@ -247,7 +252,7 @@ checkLifecycle = do
 
   (status, (ready, terminalOutput)) <-
     terminal 5000000 environment self ["--peer", "finish"] (const (pure ())) $ \master -> do
-      seen <- awaitMarker master "ready"
+      seen <- awaitText master "ready"
       case seen of
         Right () -> Bytes.hPut master "quit\n"
         Left failure -> fail failure
@@ -256,7 +261,7 @@ checkLifecycle = do
     (status == ExitSuccess && ready == Right () && "stopped" `Bytes.isInfixOf` terminalOutput)
   let blocked budget started action =
         terminal budget environment self ["--peer", "blocked"] started $ \master -> do
-          awaitMarker master "ready" >>= either fail pure
+          awaitText master "ready" >>= either fail pure
           action master
       checkCleanup label run = do
         before <- length <$> listDirectory "/proc/self/fd"
@@ -276,7 +281,7 @@ checkLifecycle = do
     readySeen <- newIORef False
     outcome <- try @ChildTimeout $ blocked 2000000 started $ \master -> do
       writeIORef readySeen True
-      awaitMarker master "never-shown"
+      awaitText master "never-shown"
     emitted <- readIORef readySeen
     require "Expected a bounded wait after the unresponsive terminal became ready"
       (emitted && either (const True) (const False) outcome)

@@ -79,7 +79,8 @@ main :: IO ()
 main = getArgs >>= \args -> case args of
   [] -> checkCli
   ["--navigation-terminal"] -> checkNavigationTerminal
-  _ -> die "Usage: ci/check-quint.sh [--navigation-terminal]"
+  ["--origins"] -> checkOrigins
+  _ -> die "Usage: ci/check-quint.sh [--navigation-terminal|--origins]"
 
 checkCli :: IO ()
 checkCli = withCompiledModel "ci/quint/DemoCli.qnt" $ \model -> do
@@ -193,3 +194,39 @@ checkNavigationTerminal = withCompiledModel "ci/quint/DemoNavigationTerminal.qnt
             printTerminalObservation caseId obs
       _ -> reject (stepName ++ " terminal fingerprint") faulty
   putStrLn "All Demo navigation and terminal Quint checks passed"
+
+data OriginState = OriginState Int String deriving (Eq, Show)
+
+instance FromJSON OriginState where
+  parseJSON = withObject "origin decision" $ \state ->
+    OriginState <$> state .: "id" <*> state .: "verdict"
+
+checkOrigins :: IO ()
+checkOrigins = withCompiledModel "ci/quint/DemoOrigins.qnt" $ \model -> do
+  let expected =
+        [ "revision zero", "revision zero", "no unique match", "no unique match", "no unique match"
+        , "accepted plan", "archive path", "source digest", "descriptor digest"
+        , "client-internal", "internal-api", "library-api", "browser-library", "browser-api", "browser-client" ]
+      states = concat [ [OriginState i "pending", OriginState i answer] | (i, answer) <- zip [0..] expected ]
+      mutations =
+        [ ("singletonLock", 1, "no unique match"), ("assumeZero", 2, "revision zero")
+        , ("chooseFirst", 3, "revision zero"), ("anyRevision", 1, "revision one")
+        , ("fallbackRevision", 4, "revision one") ] ++
+        zipWith (\name i -> (name, i, "accepted plan"))
+          ["acceptPath", "acceptSource", "acceptDescriptor", "skipClientInternal", "skipInternalApi",
+           "skipLibraryApi", "skipBrowserLibrary", "skipBrowserApi", "skipBrowserClient"] [6..14]
+  result <- check model "step" ["exactOrigins"]
+  unless (exitCode result == ExitSuccess && coverage result == Just (Coverage 30 30 0) &&
+      "Model checking completed. No error has been found." `BS.isInfixOf` diagnostics result) $
+    reject "origin exhaustion" result
+  replay <- check model "step" ["exactOrigins", "noCompleteReplay"]
+  observed <- violation "noCompleteReplay" replay
+  unless (observed == states) $ reject "origin replay" replay
+  forM_ (zip [0 :: Int ..] expected) $ \(i, answer) -> printf "  O%02d %s\n" i answer
+  forM_ mutations $ \(name, i, answer) -> do
+    faulty <- check model name ["exactOrigins"]
+    trace <- violation "exactOrigins" faulty
+    unless (trace == take (2*i+1) states ++ [OriginState i answer]) $
+      reject (name ++ " origin fingerprint") faulty
+    printf "Rejected %s (TLC exit 12, exactOrigins) O%02d %s\n" name i answer
+  putStrLn "All 15 Demo origin observations passed"
