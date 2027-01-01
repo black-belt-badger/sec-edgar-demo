@@ -148,6 +148,13 @@ plan before writing `.ci/installed.json`.
 | O09, O10 | Require Client → internal and internal → API separately | Keep all units and hashes while removing just that direct dependency |
 | O11–O14 | Require library → API, executable → library, executable → API and executable → Client | Drop one direct dependency at a time |
 
+Eight further checks run on both plans outside the model. The verifier
+changes the API source digest, substitutes a different Client repository
+and changes each Client digest across the whole package. It also changes
+each digest on the public or internal Client alone. A one-unit change
+creates conflicting origins for the same package version and must fail
+during plan decoding.
+
 The model traverses the 15 cases once, with pending and decided states.
 The checker requires 30 distinct states and an empty queue, replays all
 15 verdicts through `noCompleteReplay`, then checks the exact prefix and

@@ -1,7 +1,7 @@
 # Liquid Haskell maintainer profile
 
 The [BBB #66 pilot](https://github.com/black-belt-badger/black-belt-badger/issues/66)
-continues with the original Demo 0.1.1.0 browser. This checkout-only profile
+continues with the original Demo 0.1.1.1 browser. This checkout-only profile
 follows [API #80](https://github.com/black-belt-badger/sec-edgar-api/pull/80)
 and [Client #66](https://github.com/black-belt-badger/sec-edgar-client/pull/66).
 The default development and verification plan uses LTS 24.67. The profile
@@ -32,7 +32,7 @@ ci/check-liquid
 
 Preparation can download dependencies. The [project](cabal.project) and
 [freeze](cabal.project.freeze) pin the checker and its dependencies, the
-two published EDGAR archives at 0.1.3.0 and each verification tool's existing
+two published EDGAR archives at 0.1.3.1 and each verification tool's existing
 Git revision. The check confirms the EDGAR archive digests in Cabal's plan.
 Repeat preparation if inputs change. The installed-archive rehearsal separately
 checks signed Hackage origins and revision-zero descriptors against the Stack lock.

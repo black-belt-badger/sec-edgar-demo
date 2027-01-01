@@ -92,7 +92,16 @@ case. Preserve [exclusions](../../ci/liquid/exclusions.tsv) beside the
 results. A zero-constraint receipt shows activation only. Check local
 tool obligations against the recorded runs before inferring coverage.
 
-## Evidence on 1 January 2027
+## Release inputs for 0.1.1.1
+
+The [#48 decision](https://github.com/black-belt-badger/sec-edgar-demo/issues/48#issuecomment-8283873173)
+pins API and Client 0.1.3.1 for the installation check. DEMO-15.r1 keeps
+its singleton rule and witnesses. Only the version in the trigger changes
+from the [0.1.3.0 pins at the #47 landing](https://github.com/black-belt-badger/sec-edgar-demo/blob/a71e390981bd0247afe05848b8e10220d4639fa2/design/requirements/requirements.tsv).
+See the [current source and index inputs](../../CONTRIBUTING.md#installed-archive-rehearsal).
+The eight additional origin controls exercise DEMO-16.r1 outside Quint.
+
+## Historical evidence on 1 January 2027
 
 Reconciliation at `200386582595c4044855ab46df3189dbb995952b` uses the full
 run on `4f9d82f9df26fd603ce033b1b02f812d7693db70`. Only the maintainer
@@ -116,7 +125,7 @@ profile guide.
   The signed index state was `2026-12-30T20:45:55Z`. The rehearsal
   checked Client → internal, internal → API, Demo library → API and
   executable → library, API and Client. Each missing edge caused its own
-  refusal without a success receipt. See the contributor guide for the
-  published source digests. The installed browser and summary rejected
+  refusal without a success receipt. See the [earlier contributor guide](https://github.com/black-belt-badger/sec-edgar-demo/blob/a71e390981bd0247afe05848b8e10220d4639fa2/CONTRIBUTING.md#installed-archive-rehearsal) for those source digests.
+  The installed browser and summary rejected
   missing and corrupt data. Empty summary succeeded with no output.
   These observations apply to the tested archive and Linux environment.

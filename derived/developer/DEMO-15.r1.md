@@ -1,6 +1,6 @@
 # DEMO-15.r1 · `Main.selectDescriptor`
 
-When descriptorPin filters the lock for each published 0.1.3.0 dependency, the installer shall require exactly one matching revision-zero record with valid digest and size syntax. A separate revision-one record shall not disqualify it.
+When descriptorPin filters the lock for each published 0.1.3.1 dependency, the installer shall require exactly one matching revision-zero record with valid digest and size syntax. A separate revision-one record shall not disqualify it.
 
 **Counterexample** · Picking a duplicate, accepting only revision one or defaulting a missing pin.
 
@@ -32,4 +32,4 @@ These local decisions add no library promises. No live access, general kernel gu
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.1` source archive.

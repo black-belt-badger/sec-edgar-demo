@@ -39,3 +39,16 @@ repinned the Stack installation check to
 `11232715bd78db23b829c31a31bfcd56319689dd`. The Liquid profile has its
 own dependencies. Reproduce the offline origin controls and the installed
 rehearsal separately before drawing conclusions about this archive.
+
+## Original Demo 0.1.1.1
+
+The [#47 landing](https://github.com/black-belt-badger/sec-edgar-demo/tree/a71e390981bd0247afe05848b8e10220d4639fa2/design/evidence)
+preserves the prior inputs. The command log hashes, case revisions, trace
+counts and `priorPlan` still refer to the earlier offline run above.
+The current `plan` and `build` fields identify the new prepared profile.
+The [#48 decision](https://github.com/black-belt-badger/sec-edgar-demo/issues/48#issuecomment-8283873173)
+supplies the DEMO-15.r1 release pins. Its filtering rule is unchanged.
+The origins example includes the additional origin controls outside
+the model. Compare it with the current verifier output and run
+`node scripts/check-views.mjs --plan` against the prepared profile
+before recording the separate release results.

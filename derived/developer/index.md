@@ -1,10 +1,10 @@
-# Review sec-edgar-demo-0.1.1.0
+# Review sec-edgar-demo-0.1.1.1
 
 [Reader tasks](../user/index.md) · [Replay and boundaries](../diagrams/replay.md) · [Build dependencies](../diagrams/build.md)
 
 [Approved library decisions](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8237293983) dated 30 December 2026. Demo decisions belong to [#47](https://github.com/black-belt-badger/sec-edgar-demo/issues/47) and describe this browser only.
 
-The earlier seven examples, offline CLI and Linux terminal checks passed. The installed rehearsal checked a local Demo archive against both indexed libraries. See [the origin example](../user/origins.md) for digests and limits. Demo #50 refreshed the separate installed-origin checker. Renew the installed rehearsal, origin and archive observations on this revision.
+The [#48 decision](https://github.com/black-belt-badger/sec-edgar-demo/issues/48#issuecomment-8283873173) sets the API minimum to 0.1.2 for correct legacy links and keeps the Client minimum at 0.1.1. The installer checks both 0.1.3.1 libraries at revision zero. See the [origin task](../user/origins.md) for the source and descriptor digests, including the Client internal library. A synthetic plan cannot establish what was installed.
 
 These local decisions add no library promises. No live access, general kernel guarantee or new installation follows from model checks.
 
@@ -20,14 +20,16 @@ Each route names the module that exposes the declaration. The next column names 
 
 Route | Definition | Decisions | Haddock
 --- | --- | --- | ---
-`Demo.Filings` | `Demo.Filings.decodeSample` | [DEMO-05.r1](DEMO-05.r1.md) | [v:decodeSample](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.0/docs/Demo-Filings.html#v:decodeSample)
-`Demo.Filings` | `Demo.Filings.filingDetails` | [DEMO-09.r1](DEMO-09.r1.md) · [DEMO-10.r1](DEMO-10.r1.md) · [DEMO-11.r1](DEMO-11.r1.md) | [v:filingDetails](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.0/docs/Demo-Filings.html#v:filingDetails)
-`Demo.Filings` | `Demo.Filings.filingSummary` | [DEMO-06.r1](DEMO-06.r1.md) · [DEMO-08.r1](DEMO-08.r1.md) | [v:filingSummary](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.0/docs/Demo-Filings.html#v:filingSummary)
-`Demo.Filings` | `Demo.Filings.loadSample` | [DEMO-04.r1](DEMO-04.r1.md) · [DEMO-05.r1](DEMO-05.r1.md) · [DEMO-18.r1](DEMO-18.r1.md) | [v:loadSample](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.0/docs/Demo-Filings.html#v:loadSample)
+`Demo.Filings` | `Demo.Filings.decodeSample` | [DEMO-05.r1](DEMO-05.r1.md) | [v:decodeSample](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.1/docs/Demo-Filings.html#v:decodeSample)
+`Demo.Filings` | `Demo.Filings.filingDetails` | [DEMO-09.r1](DEMO-09.r1.md) · [DEMO-10.r1](DEMO-10.r1.md) · [DEMO-11.r1](DEMO-11.r1.md) | [v:filingDetails](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.1/docs/Demo-Filings.html#v:filingDetails)
+`Demo.Filings` | `Demo.Filings.filingSummary` | [DEMO-06.r1](DEMO-06.r1.md) · [DEMO-08.r1](DEMO-08.r1.md) | [v:filingSummary](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.1/docs/Demo-Filings.html#v:filingSummary)
+`Demo.Filings` | `Demo.Filings.loadSample` | [DEMO-04.r1](DEMO-04.r1.md) · [DEMO-05.r1](DEMO-05.r1.md) · [DEMO-18.r1](DEMO-18.r1.md) | [v:loadSample](https://hackage-content.haskell.org/package/sec-edgar-demo-0.1.1.1/docs/Demo-Filings.html#v:loadSample)
 
 ## Reviewed inputs
 
-EARS checkpoint `48e27fd7ebd26e20870ae4e2c6fae6f9f36d9ccb`. Earlier offline run `4f9d82f9df26fd603ce033b1b02f812d7693db70` on 2027-01-01. Profile plan SHA-256 `fef09f57343db798a9f4551763e7d693564af0b66c3266878b9640b4494a3718`. GHC 9.10.3, LTS 24.67, Stack 3.11.1, cabal-install 3.16.1.0, Hpack 0.39.6, Liquid Haskell 0.9.10.1.2, Z3 4.13.3, Java 21 and Quint 0.35.1.
+EARS checkpoint `48e27fd7ebd26e20870ae4e2c6fae6f9f36d9ccb`. Earlier offline run `4f9d82f9df26fd603ce033b1b02f812d7693db70` on 2027-01-01 used profile plan SHA-256 `fef09f57343db798a9f4551763e7d693564af0b66c3266878b9640b4494a3718`. GHC 9.10.3, LTS 24.67, Stack 3.11.1, cabal-install 3.16.1.0, Hpack 0.39.6, Liquid Haskell 0.9.10.1.2, Z3 4.13.3, Java 21 and Quint 0.35.1.
+
+The [build diagram](../diagrams/build.md) uses the prepared `sec-edgar-demo-0.1.1.1` profile. Check the current archive, installation and plan separately on [#48](https://github.com/black-belt-badger/sec-edgar-demo/issues/48).
 
 These observations describe the stated inputs. Changed archives, new documentation and hosted access need separate checks. A zero constraint count shows activation only.
 
@@ -54,6 +56,8 @@ bash ci/verify-install.sh
 ```
 
 ## Declarations and contexts
+
+Constraint counts below belong to the earlier offline run. Recheck changed sources with the current profile.
 
 The checkout records `design/evidence/declarations.tsv` and `design/evidence/cases.tsv` list 122 declaration records and 63 group and case pairs. The branch ledger has 16 events. Check module membership separately in each invocation.
 
@@ -113,4 +117,4 @@ Documentation maintainers own `scripts/derive.mjs` and `scripts/check-views.mjs`
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.1` source archive.

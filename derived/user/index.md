@@ -1,6 +1,6 @@
 # What does the recorded browser show?
 
-Start with the two recorded Starbucks filings. These tasks follow the original Demo only. A filing reference does not trigger a document download. This build retains the indexed API and Client 0.1.3.0 at revision zero.
+Start with the two recorded Starbucks filings. These tasks follow the original Demo only. A filing reference does not trigger a document download. Stack pins API and Client 0.1.3.1 at revision zero. See the [installation inputs](origins.md) for the signed index and checksums.
 
 ## [Print the recorded filings](summary.md)
 
@@ -50,7 +50,7 @@ Read offline with no tools. To run the example, use the provided source tree wit
 
 [DEMO-14.r1](../developer/DEMO-14.r1.md) · `Main.checkLifecycle` · If the callback fails or a read times out
 
-[DEMO-15.r1](../developer/DEMO-15.r1.md) · `Main.selectDescriptor` · When descriptorPin filters the lock for each published 0.1.3.0 dependency
+[DEMO-15.r1](../developer/DEMO-15.r1.md) · `Main.selectDescriptor` · When descriptorPin filters the lock for each published 0.1.3.1 dependency
 
 [DEMO-16.r1](../developer/DEMO-16.r1.md) · `Main.checkPlan` · When validating the installation plan
 
@@ -60,4 +60,4 @@ Read offline with no tools. To run the example, use the provided source tree wit
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.1` source archive.
