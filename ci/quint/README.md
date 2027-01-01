@@ -1,10 +1,12 @@
-# Original Demo CLI and offline replay
+# Original Demo Quint checks
 
 From the repository root, run `bash ci/check-quint.sh` with Stack 3.11.1,
 GHC 9.10.3 and Java 21 on PATH. The separate locked LTS 24.67 project uses
 `Verification.Quint` to compile with Quint 0.35.1 and Apalache 0.62.4 and to
 run TLC. Set `EXPECTED_SHA` to require a clean checkout at that exact commit.
 The model and tools project live in the checkout outside the Demo source archive.
+
+## CLI and offline replay
 
 The model follows [Main](../../app/Main.hs) from dispatch through fixture
 read and decode, redirected write, or the live checks. [Filings](../../src/Demo/Filings.hs)
@@ -23,8 +25,8 @@ projection carries the loaded rows, with no claimed process exit (`-1`).
 The send effect is an abstract terminal boundary after CIK validation,
 credential lookup and client configuration. Only D19 reaches it and its
 fingerprint explicitly reads “unexercised offline.” Every other allowed
-case has zero sends. Browser selection, terminal lifecycle, archive
-provenance and execution past the send boundary are outside this model.
+case has zero sends. The CLI model stops at the browser or send boundary
+when either is reached. It also excludes archive provenance.
 
 ## Offline witnesses
 
@@ -59,3 +61,68 @@ case, effect list, exit, channel and values in the final trace state.
 | `acceptMalformedStep` | D02 | Corrupt data admits an empty browser. |
 | `acceptMissingStep` | D03 | Missing data admits an empty browser. |
 | `swallowWriteStep` | D20 | Failed write yields exit 0 with no output. |
+
+## Filing selection and terminal lifecycle
+
+Run `bash ci/check-quint.sh --navigation-terminal` with the same prerequisites.
+CI runs both commands in the same job for the exact PR head, proposed merge
+and main push. [DemoNavigationTerminal.qnt](DemoNavigationTerminal.qnt)
+traverses four selection and five lifecycle cases once, in order. The
+checker requires 59 generated and 59 distinct states with an empty queue.
+A separate trace must reach all nine terminal observations in 59 states
+and end with TLC exit 12 for `noCompleteReplay`. The independent case oracle
+compares complete frame sequences, event order, outcome and resource state.
+
+### Selection witnesses
+
+| Case | Model observation | Offline witness |
+| --- | --- | --- |
+| N00 | Draw 2025, Down to 2024, Up to 2025, then q and exit 0 | [Terminal smoke](../terminal/Main.hs) observes the first full URL, distinct document names across Down and Up, and successful exit. [FilingsSpec](../../test/Demo/FilingsSpec.hs) checks both rows' exact heading, accession and URL. |
+| N01 | Draw 2025, then Esc and exit 0 | Terminal smoke starts a separate offline PTY session and checks successful exit. |
+| N02 | Empty input displays `No recent filings.`, then q and exit 0 | FilingsSpec checks empty decode. Terminal smoke observes the empty screen using a disposable data directory. |
+| N03 | The selected filing keeps its heading, accession and fallback, then q and exit 0 | FilingsSpec compares the exact three lines. Terminal smoke checks the fallback and looks for unexpected document markers in the sampled output with a disposable fixture. |
+
+The model's row IDs denote the two recorded filing identities. Frame lines
+are the logical detail projection. The PTY observes text markers and exit,
+while Hspec checks exact line content and count. The offered Down after
+q or Esc in N00 and N01 exercises model termination. The PTY sessions
+end at the quit key. List-end saturation, terminal cursor and ANSI rendering
+are outside the model. The legacy ownership route stays covered in FilingsSpec.
+
+### Harness lifecycle witnesses
+
+| Case | Model observation | Offline witness from `terminal-smoke.sh --self-test` |
+| --- | --- | --- |
+| P00 | EOF before `missing-marker` reports a recent screen without the discarded prefix and returns peer exit 0 | The missing peer writes a prefix, a 4096-byte filler and a different screen. The actual diagnostic must contain the marker and screen and omit the prefix. |
+| P01 | EOF before the marker preserves the early diagnostic and peer exit 17 | The early peer exits 17 and the test checks both status and diagnostic. |
+| P02 | Seek and see `ready`, send `quit`, drain `stopped`, exit 0 | The finish peer requires the quit command and emits the shutdown marker. |
+| P03 | Ready peer aborts with the callback diagnostic and releases resources | The deliberate callback failure propagates. The handshake PID disappears from `/proc` and the verifier's fd count returns to baseline. |
+| P04 | Ready peer blocks awaiting `never-shown`. The deadline aborts with `ChildTimeout` and releases resources | The test confirms the ready marker preceded the blocked read, catches the typed timeout, and applies the same PID and fd checks. |
+
+The model admits a successful PID handshake. Marker detection and the
+1800-byte tail are projected onto significant transcript fragments. Each
+abort admits only cleanup events. The inner helper stops the process group
+before reaping, then completes the reaper and inner descriptor cleanup
+before the outer PTY bracket releases the master. The model groups the
+inner completions because they can overlap. An abort has no returned peer
+exit status, represented by `-1` in its fingerprint. Invalid handshakes, allocation
+failures, kernel and signal behavior, timer precision and cleanup races
+remain outside these fixed traces. The self-test supplies the Linux-specific
+process and descriptor observations.
+
+### Negative controls
+
+Each faulty step must produce TLC exit 12, an `exactObservations` violation
+and the full expected terminal fingerprint for its paired case.
+
+| Step | Case | Changed observation |
+| --- | --- | --- |
+| `staleDocumentStep` | N00 | The 2024 frame pairs its own heading and accession with the 2025 URL. |
+| `missingLineStep`, `fourthLineStep` | N00 | Frames omit or duplicate the document line. |
+| `ignoredQuitStep` | N00 | q leaves the next Down enabled, draws 2024 again and records no process exit. |
+| `unboundedEofStep` | P00 | The missing-marker diagnostic retains the discarded prefix. |
+| `lostExitStep` | P01 | The marker failure remains, but exit 17 becomes exit 0. |
+| `skipReadyStep` | P02 | The dialogue sends quit without observing ready. |
+| `callbackLeakStep` | P03 | The helper leaves its reader descriptors owned after the callback abort. |
+| `blockedPeerStep` | P04 | The timed-out peer remains alive at return. |
+| `lostTimeoutStep` | P04 | The timeout is misclassified as a callback failure. |
