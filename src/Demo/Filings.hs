@@ -2,8 +2,8 @@
 
 -- | Decode the recorded filings and format the summary and selection.
 --
--- In this source preview, see @derived/user/index.md@ for offline tasks and
--- @derived/developer/index.md@ for declaration owners. Hosted preview pending.
+-- In this source preview, see @derived\/user\/index.md@ for offline tasks and
+-- @derived\/developer\/index.md@ for declaration owners. Hosted preview pending.
 module Demo.Filings (loadSample, decodeSample, filingSummary, filingDetails) where
 
 import qualified Data.ByteString.Lazy as Bytes

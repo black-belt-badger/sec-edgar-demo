@@ -389,7 +389,7 @@ function checkLinks(root, names) {
 // The pinned Haddock emits compact and indented forms. A type follows a
 // keyword. Functions, fields and constructors have value anchors, even when
 // the constructor and its type have the same spelling.
-function checkHaddock(docs, run, routes) {
+function checkHaddock(docs, run, routes, members) {
   for (const mod of run.modules) {
     const page = mod.replaceAll('.', '-') + '.html'
     const html = file(join(docs, page)).toString().replace(/<!--[^]*?-->/g, '')
@@ -401,6 +401,16 @@ function checkHaddock(docs, run, routes) {
     } else {
       check(caption?.split(':')[0] === version, 'wrong Haddock package ' + page)
     }
+    // Haddock treats unescaped slashes as emphasis even in inline code.
+    // Read the module description itself, not a path elsewhere on the page.
+    const intro = html.match(/<div id="description"\s*>([^]*?)<\/div\s*>/)?.[1]
+      ?.replace(/\s+>/g, '>').replace(/\s+/g, ' ')
+    function guide(path, role) {
+      check(members.includes(path) && intro?.includes('<code>' + path + '</code> for ' + role),
+        'wrong Haddock path ' + page + ' expected ' + path + ' for ' + role)
+    }
+    guide('derived/user/index.md', 'offline tasks')
+    guide('derived/developer/index.md', 'declaration owners')
     const ids = [...html.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map(m => m[1])
     const source = /<(?:p|dfn|td) class="src"\s*>\s*(?:<span class="keyword"\s*>(data|newtype|type|class)<\/span\s*>\s*)?<a id="([^"]+)" class="def"\s*>([^<]+)<\/a\s*>/g
     const definitions = new Map()
@@ -426,7 +436,7 @@ function archive(root, run, pages, routes, docs) {
     check(hash(file(join(root, path))) === inputs[path], 'archive bytes ' + path)
   }
   const links = checkLinks(root, names)
-  if (docs) checkHaddock(docs, run, routes)
+  if (docs) checkHaddock(docs, run, routes, names)
   console.log('Verified', names.length, 'archive files,', links, 'local links,',
     docs ? routes.length + ' rendered anchors' : 'rendered anchors unchecked')
 }
@@ -468,7 +478,7 @@ function checkReplay(run) {
   check(hash(JSON.stringify(members)) ===
     '15396daffbb69795ff44ef58d310324a48b20e6de897a121b2df15bd9b14350b', 'reviewed archive members differ')
   check(hash(JSON.stringify(inputs)) ===
-    'fe464300d88d011e0c81e85c0100bd523c50ee726bafa44780f1bc5e8024bfbd', 'reviewed input inventory differs')
+    'b1747bb0b314dd16ccd53e536988354bf13a7600325e615be8ced60674552a42', 'reviewed input inventory differs')
   check(hash(JSON.stringify(edges)) ===
     '2ff3ca729a26c2e802878e1fb2c4976dcce90204046c2de5f242791121759cb9', 'reviewed replay edges differ')
   check(hash(JSON.stringify(claims)) ===

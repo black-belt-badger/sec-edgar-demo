@@ -271,7 +271,7 @@
     "fixtures/submissions.json": "f589e86103ddca761d0dec406f40eb94744719b45a3d12d59472f8febbb7b74f",
     "package.yaml": "0ff87d1d741843cc13a7046321a40a7f66a00c036c3ae3505564f7c3a695eadd",
     "sec-edgar-demo.cabal": "7b54eaa3f8ff3c84d3fc7aebc525e295fdc89281f00678a1c557f5ad2b9f77e4",
-    "src/Demo/Filings.hs": "391baae302dcdb806db7d67485894dcdb7588b8138a91d75a68b34152e45dcae",
+    "src/Demo/Filings.hs": "1744a0da435e806a3eb385dedceb60c05213df953464e6a7c18ad475d8d47525",
     "stack.yaml": "529254c9faa332e6fe6e6b3c66069ef6d7741ac7152e284fa94664e7a9e7cfd5",
     "stack.yaml.lock": "4773c0e91bc7f1e58b23311c20dcbf5dbc93395f0a5b188a465dddd5b762955d",
     "test/Demo/FilingsSpec.hs": "64ce7f092ac652526e1a20f06a45a3b332139d6b600adac0acdb1f1f6c806763",
