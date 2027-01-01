@@ -22,7 +22,11 @@ Selected cases · `navigation-terminal N00`
 
 `ci/quint/README.md` · 59 distinct states. Selection, EOF and cleanup also have Linux terminal checks.
 
-Checkout replay · `bash ci/check-quint.sh --navigation-terminal`
+Model replay from a checkout · `bash ci/check-quint.sh --navigation-terminal`
+
+CLI and terminal checks from a checkout · `bash ci/verify.sh`
+
+Installed archive and dependency checks from a checkout · `bash ci/verify-install.sh`
 
 These local decisions add no library promises. No live access, general kernel guarantee or new installation follows from model checks.
 

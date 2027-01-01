@@ -102,6 +102,9 @@ function inventory(run) {
   const publicNames = []
   for (const [context, mod, entry] of table(evidence + 'exports.tsv', false)) {
     if (context !== 'lib' || !run.modules.includes(mod)) continue
+    // No operators in the reviewed surface. Refuse unfamiliar spellings
+    // instead of dropping them or inventing a Haddock encoding.
+    check(/^[\w.]+(?:\{[\w.]+(?: [\w.]+)*\})?$/.test(entry), 'unsupported public export ' + entry)
     const names = entry.match(/[A-Za-z][\w.]*/g)
     for (const full of new Set(names)) {
       const i = full.lastIndexOf('.')
@@ -219,7 +222,10 @@ function render(run, inv, tasks, events) {
       ...(related.length ? ['## Follow the declarations'] : []), ...related.map(([route, mod, name]) =>
         code(route) + ' → ' + code(mod + '.' + name)),
       '## Evidence and limits', 'Selected cases · ' + code(witness), model[group],
-      'Checkout replay · ' + code(run.commands[group]), run.limits,
+      'Model replay from a checkout · ' + code(run.commands[group]),
+      ...(group === 'origins' ? ['Offline verifier from the archive or checkout · ' + code('bash ci/verify-install.sh --check-origins')] : []),
+      'CLI and terminal checks from a checkout · ' + code('bash ci/verify.sh'),
+      'Installed archive and dependency checks from a checkout · ' + code('bash ci/verify-install.sh'), run.limits,
       '[Evidence index](index.md) · [Reader tasks](../user/index.md)'
     ].join('\n\n')
   }
@@ -254,7 +260,8 @@ function render(run, inv, tasks, events) {
     '## Tools and examples', ...support.map(([ctx, scope,, response, fault, test]) =>
       code(ctx) + ' · ' + scope + '. ' + escape(response) + ' Counterexample · ' + escape(fault) + ' Check · ' + code(test)),
     '## Generator', 'Documentation maintainers own ' + code(driver) +
-      ' and ' + code('scripts/check-views.mjs') + '. Both are checkout-only Node programs outside Liquid Haskell. Run the latter to test offline generation, inventory drift, links and refusals.'
+      ' and ' + code('scripts/check-views.mjs') + '. Both are checkout-only Node programs outside Liquid Haskell. Run the latter to test offline generation, inventory drift, links and refusals. ' +
+      'With local history through the EARS checkpoint, add ' + code('--git') + ' to test the committed and staged outputs in a disposable copy.'
   ].join('\n\n')
   for (const path of Object.keys(pages)) {
     if (path.endsWith('.md')) pages[path] = pages[path].trimEnd() + '\n\n---\n\n' + header + '\n'
@@ -330,6 +337,38 @@ function checkLinks(root, names) {
   }
   return n
 }
+// The pinned Haddock emits compact and indented forms. A type follows a
+// keyword. Functions, fields and constructors have value anchors, even when
+// the constructor and its type have the same spelling.
+function checkHaddock(docs, run, routes) {
+  for (const mod of run.modules) {
+    const page = mod.replaceAll('.', '-') + '.html'
+    const html = file(join(docs, page)).toString().replace(/<!--[^]*?-->/g, '')
+    check(html.match(/<title\s*>([^<]+)<\/title\s*>/)?.[1] === mod, 'wrong Haddock module ' + page)
+    const caption = html.match(/<div id="package-header"\s*>\s*<span class="caption"\s*>([^<]+)</)?.[1]
+    const version = run.name + '-' + run.version
+    if (caption === run.name) {
+      check(html.includes('href="/package/' + version + '">Contents</a>'), 'wrong Haddock package ' + page)
+    } else {
+      check(caption?.split(':')[0] === version, 'wrong Haddock package ' + page)
+    }
+    const ids = [...html.matchAll(/\sid\s*=\s*["']([^"']+)["']/gi)].map(m => m[1])
+    const source = /<(?:p|dfn|td) class="src"\s*>\s*(?:<span class="keyword"\s*>(data|newtype|type|class)<\/span\s*>\s*)?<a id="([^"]+)" class="def"\s*>([^<]+)<\/a\s*>/g
+    const definitions = new Map()
+    for (const [, keyword, id, name] of html.matchAll(source)) {
+      definitions.set(id, (keyword ? 't:' : 'v:') + name)
+    }
+    const expected = routes.filter(([via]) => via === mod).map(([, , route]) => route.split('#')[1])
+    for (const anchor of expected) {
+      const route = page + '#' + anchor
+      const count = ids.filter(id => id === anchor).length
+      check(count, 'missing Haddock anchor ' + route)
+      check(count === 1, 'duplicate Haddock anchor ' + route)
+      check(definitions.get(anchor) === anchor, 'misdirected Haddock anchor ' + route)
+    }
+    same('Haddock definitions ' + page, expected, [...definitions.keys()])
+  }
+}
 function archive(root, run, pages, routes, docs) {
   const names = [...run.members, ...Object.keys(pages).map(p => 'derived/' + p)]
   same('archive member', pathsOf(names), tree(root))
@@ -338,17 +377,45 @@ function archive(root, run, pages, routes, docs) {
     check(hash(file(join(root, path))) === inputs[path], 'archive bytes ' + path)
   }
   const links = checkLinks(root, names)
-  if (docs) {
-    for (const [,, route] of routes) {
-      const [page, anchor] = route.split('#')
-      const html = file(join(docs, page)).toString()
-      check(html.includes('id="' + anchor + '"'), 'missing Haddock anchor ' + route)
-      check(html.includes(run.name + '-' + run.version), 'wrong Haddock package ' + page)
-    }
-  }
+  if (docs) checkHaddock(docs, run, routes)
   console.log('Verified', names.length, 'archive files,', links, 'local links,',
     docs ? routes.length + ' rendered anchors' : 'rendered anchors unchecked')
 }
+// Independent of the editable receipt and its file checksum. Update these
+// expectations only after comparing the ordered commands with the original
+// successful logs. The two pins cover command/log pairs and historical claims.
+function checkReplay(run) {
+  const commands = [
+    'ci/check-liquid --prepare',
+    'bash ci/check-quint.sh',
+    'bash ci/check-quint.sh --navigation-terminal',
+    'bash ci/check-quint.sh --origins',
+    'bash ci/python-guard.sh',
+    'bash ci/verify-install.sh --check-origins',
+    'bash ci/verify.sh',
+    'ci/check-liquid',
+    'bash ci/verify-install.sh'
+  ]
+  const models = {
+    'cli': 'bash ci/check-quint.sh',
+    'navigation-terminal': 'bash ci/check-quint.sh --navigation-terminal',
+    'origins': 'bash ci/check-quint.sh --origins'
+  }
+  check(Array.isArray(run.steps) && run.steps.every(row =>
+    Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' &&
+    typeof row[1] === 'string' && /^[a-f0-9]{64}$/.test(row[1])), 'incomplete replay receipt')
+  const actual = run.steps.map(([cmd]) => cmd)
+  same('replay command', commands, actual)
+  check(commands.every((cmd, i) => cmd === actual[i]), 'replay order differs')
+  check(hash(JSON.stringify(run.steps)) ===
+    '12a8e8520778c06bd3f6453c4e023d9d1453ce0cfd862f12db3dee4f5045a2e6', 'replay log differs')
+  same('model command', Object.entries(models), Object.entries(run.commands))
+  same('model group', Object.keys(models), run.groups.map(([group]) => group))
+  const claims = [run.ears, run.proof, run.date, run.plan, run.tools, run.scope, run.groups, run.limits, run.upstream]
+  check(hash(JSON.stringify(claims)) ===
+    '1d17a7d823db051946aa66e64f73eb2f2476e737e5a5f011f402c95c4b0cd607', 'reviewed receipt claims differ')
+}
+
 async function generate() {
   const [offline, mode, root, docs, ...extra] = process.argv.slice(2)
   check(offline === '--offline' && !extra.length && (
@@ -359,7 +426,7 @@ async function generate() {
   const run = JSON.parse(record)
   check(process.version === run.node && hash(file(process.execPath)) === run.nodeSHA256, 'Node tool pin')
   check(run.date <= run.asOf && run.asOf <= run.reviewBy, 'expired evidence at review date')
-  check(run.steps.every(([, digest]) => /^[a-f0-9]{64}$/.test(digest)), 'incomplete replay receipt')
+  checkReplay(run)
   const inv = inventory(run)
   const tasks = JSON.parse(read(evidence + 'tasks.json'))
   const events = rows('events')
@@ -408,10 +475,9 @@ async function generate() {
     if (mode === '--check' && fs.existsSync('.git')) {
       const git = async (...args) => (await promisify(execFile)('git', args)).stdout.trimEnd()
       const versioned = await git('ls-tree', '-r', '--name-only', 'HEAD', '--', 'derived')
-      if (versioned) {
-        same('committed output', Object.keys(pages).map(p => 'derived/' + p), versioned.split('\n'))
-        check(!await git('diff', '--name-only', 'HEAD', '--', 'derived'), 'committed output differs')
-      }
+      same('committed output', Object.keys(pages).map(p => 'derived/' + p), versioned.split('\n').filter(Boolean))
+      check(!await git('diff', '--cached', '--name-only', 'HEAD', '--', 'derived'), 'staged output differs')
+      check(!await git('diff', '--name-only', 'HEAD', '--', 'derived'), 'committed output differs')
       const paths = (await git('ls-files', '--cached', '--others', '--exclude-standard')).split('\n')
       const programs = list => list.filter(path => /\.(hs|mjs|sh|c)$/.test(path) || path.startsWith('.github/workflows/'))
       same('program inventory', programs(Object.keys(inputs)), programs(paths))
