@@ -1,0 +1,15 @@
+Owner	Applies	Trigger	Response	Counterexample	Check
+lib	DEMO-04/05/08/09	When importing Demo.Filings	The library shall expose the four fixture and projection functions only.	Expose terminal controls or lose filingDetails.	Filing identity
+exe:sec-edgar-demo	DEMO-01–07 DEMO-10–12	When starting the executable	The application shall handle argument selection, writes, validation and terminal events outside the library.	Perform a live request for an invalid invocation.	CLI flag routing
+test:spec	DEMO-04/05/08/09	When discovering specifications	The driver shall check both recorded identities, empty and malformed inputs, the absent URL and the legacy owner.	Only check the number of lines.	Recorded sample
+exe:sec-edgar-terminal-smoke	DEMO-01–03 DEMO-06–14	When running the smoke checks	The verifier shall observe redirected streams, selection markers, exits and cleanup using local processes.	Miss a stale URL or lose a timeout diagnostic.	PTY lifecycle
+exe:check-demo-cli	DEMO-01–18	When exploring the three finite models	The checkout runner shall require the specified states, full observations and exact failure fingerprints.	Treat an unrelated failure as evidence or skip a case.	Quint runner
+install	DEMO-15–18	When rehearsing the installation	The driver shall validate origins, receipts, staged binary and data before recording success.	Trust the version without dependency edges.	Installed origins
+ci/check-liquid	Proof	When activating the profile	The driver shall reject an omitted browser or runner, a shipped runner or a false refinement.	Conflate checkout membership with shipped membership.	Activation
+ci/check-quint.sh	Models	When running a model	The launcher shall use the selected locked Stack runner.	Confuse compiler activation with a model verdict.	Quint runner
+ci/python-guard.sh	Packaging	When checking Git and both distributions	The guard shall enforce an empty Python inventory in each.	Omit one archive.	Packaging
+ci/terminal-smoke.sh	Terminal	When invoked with the application or self-test	The launcher shall pass the arguments and result through the separate terminal project.	Swallow a failing smoke test.	PTY lifecycle
+ci/terminal/terminal.c	Terminal	When opening the test PTY	The helper shall request 30 rows and 120 columns and return the ioctl result.	Hide a setup failure.	ci/terminal/Main.hs
+ci/verify-install.sh	Installation	When invoking the installation driver	The launcher shall use the locked install plan and forward the selected mode.	Start a fresh installation for the origin-only controls.	Installed origins
+ci/verify.sh	Build	When checking the checkout	The verifier shall check Hpack output, tests, offline smoke and archive fixture identity.	Accept a changed archived sample.	Fixture identity
+.github/workflows/ci.yml	Build	When testing a change	The workflow shall preserve the compiler, installed and model jobs at their assigned revisions.	Reuse another commit's success.	CONTRIBUTING.md
