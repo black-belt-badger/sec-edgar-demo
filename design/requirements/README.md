@@ -23,6 +23,18 @@ the verification programs. This record adds no API, Client or SEC guarantee.
 | 13–14 | [Terminal Main](../../ci/terminal/Main.hs) in exe:sec-edgar-terminal-smoke. P00–P04 and the Linux self-test check the dialogue, EOF and cleanup. The C helper runs outside Liquid Haskell. |
 | 15–18 | [Installer Main](../../ci/VerifyInstall.hs) in install. O00–O14 cover descriptor selection and plan admission. The actual installation supplies the file, process and store evidence. |
 
+In [support.tsv](support.tsv), Applies lists the decisions used by each
+component. The Check column identifies its local obligation. The application
+calls the library's `filingSummary` and `filingDetails` for DEMO-08 and
+DEMO-09. The library owns both projections.
+
+The [Quint runner](../../ci/quint/app/Main.hs) checks bounded traces.
+D09 exercises invalid arguments under DEMO-02. D20 exercises a failed
+write under DEMO-07. The [terminal smoke test](../../ci/terminal/Main.hs)
+observes actual exits and streams for those cases. It also checks selection
+and child cleanup. The [installer](../../ci/VerifyInstall.hs) checks the
+archive and installed files. A model trace alone cannot verify those bytes.
+
 [Draft 3 as approved on 30 December 2026](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8237293983)
 governs the two indexed libraries at 0.1.3.0 revision zero.
 [Draft 2 §3](https://github.com/black-belt-badger/black-belt-badger/issues/67#issuecomment-8201869646)

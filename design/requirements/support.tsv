@@ -1,6 +1,6 @@
 Owner	Applies	Trigger	Response	Counterexample	Check
 lib	DEMO-04/05/08/09	When importing Demo.Filings	The library shall expose the four fixture and projection functions only.	Expose terminal controls or lose filingDetails.	Filing identity
-exe:sec-edgar-demo	DEMO-01–07 DEMO-10–12	When starting the executable	The application shall handle argument selection, writes, validation and terminal events outside the library.	Perform a live request for an invalid invocation.	CLI flag routing
+exe:sec-edgar-demo	DEMO-01–12	When starting the executable	The application shall handle argument selection, writes, validation and terminal events outside the library.	Perform a live request for an invalid invocation.	CLI flag routing
 test:spec	DEMO-04/05/08/09	When discovering specifications	The driver shall check both recorded identities, empty and malformed inputs, the absent URL and the legacy owner.	Only check the number of lines.	Recorded sample
 exe:sec-edgar-terminal-smoke	DEMO-01–03 DEMO-06–14	When running the smoke checks	The verifier shall observe redirected streams, selection markers, exits and cleanup using local processes.	Miss a stale URL or lose a timeout diagnostic.	PTY lifecycle
 exe:check-demo-cli	DEMO-01–18	When exploring the three finite models	The checkout runner shall require the specified states, full observations and exact failure fingerprints.	Treat an unrelated failure as evidence or skip a case.	Quint runner
