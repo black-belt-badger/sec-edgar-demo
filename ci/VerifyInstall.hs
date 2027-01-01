@@ -40,7 +40,7 @@ demo :: String
 demo = "sec-edgar-demo"
 
 indexState :: String
-indexState = "2026-12-30T20:45:55Z"
+indexState = "2027-01-01T13:59:34Z"
 
 fixturePath :: FilePath
 fixturePath = "fixtures/submissions.json"
@@ -58,14 +58,14 @@ data Release = Release
   { releaseName :: String, releaseVersion :: String, releaseDigest :: SHA256 }
 
 release :: String -> String -> Release
-release name digest = Release name "0.1.3.0"
+release name digest = Release name "0.1.3.1"
   (maybe (error ("Invalid release digest: " ++ name)) id (parseSHA256 digest))
 
 apiRelease, clientRelease :: Release
 apiRelease = release "sec-edgar-api"
-  "9172111b064d5c3c762634e81c3ddc06e2256e19f08bc7ac5cfc6b5515eb9a82"
+  "d6a1bf163d3430dd5fe39fbec6607d1d80c35ef74b18656a2bd2be2be541e581"
 clientRelease = release "sec-edgar-client"
-  "91575975116c94880572a82ab9cc03131cf081ea0981c133db71397dc0624ea5"
+  "990e813646382276412ec39bb467580c5c330236224c20ad11718ade6146abbf"
 
 main :: IO ()
 main = do
@@ -185,9 +185,12 @@ rehearse root work revision = do
   pure (object
     ["revision" .= revision, "archive" .= archiveName, "sha256" .= show archiveHash,
      "index-state" .= indexState, "plan" .= normalize work reportPlan,
+     "binary-sha256" .= show binHash, "fixture-sha256" .= show (sha256 fixtures),
      "terminal" .= ("passed" :: String),
+     "lifecycle" .= ("bounded EOF, peer exit and cleanup after callback failure and timeout" :: String),
      "summary" .= ("both recorded rows in source order, redirected stdout, exit 0" :: String),
-     "invalid-fixture" .= ("--summary reported invalid JSON on stderr, exit 1" :: String),
+     "empty-fixture" .= ("--summary produced no output, exit 0" :: String),
+     "invalid-fixture" .= ("browser and --summary reported invalid JSON on stderr, exit 1" :: String),
      "missing-fixture" .= ("browser and --summary reported missing file on stderr, exit 1" :: String)])
 
 archiveMember :: FilePath -> FilePath -> FilePath -> String -> FilePath -> FilePath -> IO FilePath
@@ -255,7 +258,7 @@ offlineOrigins = do
     let archive = work </> "sample.tar.gz"
         bytes = "offline archive identity"
         digest = sha256 bytes
-        version = "0.1.1.0"
+        version = "0.1.1.1"
         row :: String -> String -> String -> [String] -> Value
         row ident name component parents = object $
           [ "type" .= String "configured", "style" .= String "global"
@@ -356,15 +359,17 @@ verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor 
         rejectOrigin label diagnostic (void (check edited))
       -- Identify both ends by the selected unit IDs. Keep all units,
       -- digests and every other dependency unchanged.
-      sever parent child fields
-        | Keys.lookup "id" fields == Just (toJSON (unitId parent)) =
-            adjust "depends" (removeDependency (unitId child)) fields
+      onUnit unit update fields
+        | Keys.lookup "id" fields == Just (toJSON (unitId unit)) = update fields
         | otherwise = fields
       removeDependency ident (Array xs) = toJSON (filter (/= toJSON ident) (toList xs))
       removeDependency _ other = other
       edge label diagnostic package parent child =
         refuse label ("Missing dependency " ++ diagnostic)
-          (substitute (Text.pack package) (sever parent child) value)
+          (substitute (Text.pack package)
+            (onUnit parent (adjust "depends" (removeDependency (unitId child)))) value)
+      clientConflict = "conflicting origins or revisions for " ++
+        show (releaseName clientRelease, releaseVersion clientRelease)
   refuse "O06" "canonical path mismatch" (substitute (Text.pack demo) movedArchive value)
   refuse "O07" "source digest mismatch"
     (substitute (Text.pack demo) (Keys.insert "pkg-src-sha256" fakeDigest) value)
@@ -376,6 +381,21 @@ verifyPlanControls work rawPlan stagedArchive version archiveHash apiDescriptor 
   edge "O12" "Demo executable -> library" demo exe lib
   edge "O13" "Demo executable -> API" demo exe api
   edge "O14" "Demo executable -> Client" demo exe client
+  refuse "API source" "source digest mismatch"
+    (substitute "sec-edgar-api" (Keys.insert "pkg-src-sha256" fakeDigest) value)
+  let otherRepo = object ["type" .= String "repo-tar",
+        "repo" .= object ["type" .= String "secure-repo", "uri" .= String "https://example.invalid/"]]
+  refuse "Client repository" "expected secure Hackage origin"
+    (substitute "sec-edgar-client" (Keys.insert "pkg-src" otherRepo) value)
+  -- A consistent substitution reaches verifyOrigin. Changing just one
+  -- Client unit must fail earlier, when decodePlan compares package origins.
+  forM_ [("source", "pkg-src-sha256"), ("descriptor", "pkg-cabal-sha256")] $ \(field, key) -> do
+    let change = Keys.insert key fakeDigest
+    refuse ("Client " ++ field) (field ++ " digest mismatch")
+      (substitute "sec-edgar-client" change value)
+    forM_ [("public", client), ("internal", internal)] $ \(label, unit) ->
+      refuse (label ++ " " ++ field) clientConflict
+        (substitute "sec-edgar-client" (onUnit unit change) value)
   void (check value)
 
 rejectOrigin :: String -> String -> IO () -> IO ()
@@ -387,9 +407,10 @@ rejectOrigin label diagnostic action = do
 reject :: String -> IO () -> IO ()
 reject diagnostic action = do
   outcome <- tryIOError action
-  require ("Expected verification failure: " ++ diagnostic) $ case outcome of
-    Left err -> diagnostic `isInfixOf` ioeGetErrorString err
-    Right () -> False
+  case outcome of
+    Left err -> require ("Expected " ++ diagnostic ++ ", got " ++ ioeGetErrorString err)
+      (diagnostic `isInfixOf` ioeGetErrorString err)
+    Right () -> fail ("Expected verification failure: " ++ diagnostic)
 
 verifySmoke :: FilePath -> String -> FilePath -> FilePath -> FilePath -> [FilePath] -> Bytes.ByteString -> IO ()
 verifySmoke work path stackRoot executable script installed fixture = do
@@ -408,8 +429,10 @@ verifySmoke work path stackRoot executable script installed fixture = do
           _ -> False
   createDirectory empty
   checkFixtures
-  runChecked empty (("PATH", path) : ("STACK_ROOT", stackRoot) : ("TMPDIR", work) : offline)
-    "bash" [script, executable]
+  let terminal arg = runChecked empty (("PATH", path) : ("STACK_ROOT", stackRoot) : ("TMPDIR", work) : offline)
+                       "bash" [script, arg]
+  terminal "--self-test"
+  terminal executable
   let noFilings = "{\"cik\":\"829224\",\"filings\":{\"recent\":{\
                   \\"accessionNumber\":[],\"form\":[],\"filingDate\":[],\"primaryDocument\":[]}}}"
   mapM_ (`Bytes.writeFile` noFilings) installed

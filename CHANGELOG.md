@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.1.1.1
 
-- Add an offline reading guide and a declaration index to the source archive. Record the source checks for the installed browser.
+- Require API 0.1.2 or newer for correct legacy ownership links. Compared with
+  [0.1.1.0 revision 3](https://hackage.haskell.org/package/sec-edgar-demo-0.1.1.0/revision/3.cabal),
+  the Client minimum stays at 0.1.1 and both upper bounds stay below 0.1.4.
+  If you pinned API 0.1.1.0, update that pin. The four public functions and
+  the browser commands are unchanged.
+- Pin [API 0.1.3.1](https://hackage.haskell.org/package/sec-edgar-api-0.1.3.1)
+  and [Client 0.1.3.1](https://hackage.haskell.org/package/sec-edgar-client-0.1.3.1)
+  at revision zero for Stack and the installed rehearsal. Keep LTS 24.67 as the default.
+- In the source archive, follow `derived/user/index.md` for offline tasks and
+  `derived/developer/index.md` for the declaration index. The installed checks
+  test the source and descriptor of each library unit and all six direct dependencies.
 
 ## 0.1.1.0
 

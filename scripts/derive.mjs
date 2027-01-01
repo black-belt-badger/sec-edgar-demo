@@ -89,12 +89,12 @@ function checkOwners(owners, authority, declarations, support) {
 // the direct dependencies and their labels against the resolved units.
 function checkBuild(build) {
   const selected = [
-    ['demo app', 'sec-edgar-demo', 'version 0.1.1.0',
-      'exe:sec-edgar-demo depends on sec-edgar-demo-0.1.1.0-inplace'],
-    ['demo app', 'sec-edgar-client', 'version 0.1.3.0',
-      'exe:sec-edgar-demo depends on sec-edgar-client-0.1.3.0-bcddfcfb72de31cd4e790951e50feb92ce65f3500c78271d0cd94cd9e7396ec5'],
-    ['sec-edgar-demo', 'sec-edgar-api', 'version 0.1.3.0',
-      'lib depends on sec-edgar-api-0.1.3.0-0f0aeb251af207784aa8fdafa3016debb1ce3317aba6884ac09b6691523d8c83']
+    ['demo app', 'sec-edgar-demo', 'version 0.1.1.1',
+      'exe:sec-edgar-demo depends on sec-edgar-demo-0.1.1.1-inplace'],
+    ['demo app', 'sec-edgar-client', 'version 0.1.3.1',
+      'exe:sec-edgar-demo depends on sec-edgar-client-0.1.3.1-1f4448abd244fb4a34bef0e04638623a9f673225a17e04658b241a4b30b4eca3'],
+    ['sec-edgar-demo', 'sec-edgar-api', 'version 0.1.3.1',
+      'lib depends on sec-edgar-api-0.1.3.1-dfd868807dfe331fed7b5287ff1fa984392a4699e0ccb549cf6f8a3f7d01bc2f']
   ]
   check(Array.isArray(build) && build.length >= selected.length, 'missing build edge')
   check(build.length === selected.length, 'unexpected build edge')
@@ -226,7 +226,7 @@ function render(run, inv, tasks, events) {
   const links = (group, dir) => group.map(id => link(id, dir)).join(' · ')
   const taskLink = task => '[' + task.title + '](' + task.slug + '.md)'
   const header = 'Generated from ' + code('design/requirements/') + ' and ' + code(evidence) +
-    ' with ' + code(command) + '. ' + code(version) + ' source preview. Hosting pending.'
+    ' with ' + code(command) + '. ' + code(version) + ' source archive.'
   same('unsupported diagram edge', run.edges, events)
   diagram(events, pages, 'replay', 'Offline replay', run.boundary)
   diagram(run.build, pages, 'build', 'Selected profile dependencies',
@@ -292,7 +292,9 @@ function render(run, inv, tasks, events) {
       return [code(mod), code(def + '.' + name), links(group), '[' + target.split('#')[1] + '](' + hackage + '/docs/' + target + ')']
     })),
     '## Reviewed inputs', 'EARS checkpoint ' + code(run.ears) + '. Earlier offline run ' + code(run.proof) +
-      ' on ' + run.date + '. Profile plan SHA-256 ' + code(run.plan) + '. ' + run.tools,
+      ' on ' + run.date + ' used profile plan SHA-256 ' + code(run.priorPlan) + '. ' + run.tools,
+    'The [build diagram](../diagrams/build.md) uses the prepared ' + code(version) +
+      ' profile. Check the current archive, installation and plan separately on [#48](https://github.com/black-belt-badger/sec-edgar-demo/issues/48).',
     'These observations describe the stated inputs. Changed archives, new documentation and hosted access need separate checks. A zero constraint count shows activation only.',
     ...run.groups.map(([group]) => '**' + group + '** · ' + model[group]),
     '## Check the evidence in a checkout',
@@ -300,6 +302,7 @@ function render(run, inv, tasks, events) {
       ' for proof assumptions. Prepare locked tools separately. Pass the clean revision as ' + code('EXPECTED_SHA') + ' before replay.',
     '```sh\n' + run.steps.map(row => row[0]).join('\n') + '\n```',
     '## Declarations and contexts',
+    'Constraint counts below belong to the earlier offline run. Recheck changed sources with the current profile.',
     'The checkout records ' + code('design/evidence/declarations.tsv') + ' and ' + code('design/evidence/cases.tsv') +
       ' list ' + declarations.length + ' declaration records and ' + cases.length +
       ' group and case pairs. The branch ledger has ' + behavior.length + ' events. Check module membership separately in each invocation.',
@@ -478,11 +481,11 @@ function checkReplay(run) {
   check(hash(JSON.stringify(members)) ===
     '15396daffbb69795ff44ef58d310324a48b20e6de897a121b2df15bd9b14350b', 'reviewed archive members differ')
   check(hash(JSON.stringify(inputs)) ===
-    'b1747bb0b314dd16ccd53e536988354bf13a7600325e615be8ced60674552a42', 'reviewed input inventory differs')
+    '3435c2da1f1aef3b5de7335c65c3f6ef777d093b77dc148f53afa34d407da262', 'reviewed input inventory differs')
   check(hash(JSON.stringify(edges)) ===
     '2ff3ca729a26c2e802878e1fb2c4976dcce90204046c2de5f242791121759cb9', 'reviewed replay edges differ')
   check(hash(JSON.stringify(claims)) ===
-    'a1b45352dd5381390f567ebb3b515162e678971797e26090460aae97a0116754', 'reviewed receipt claims differ')
+    '1e4c8ab3f67842d42e194447dfbda8d7d2b7c5e48b6168289227c81636e15497', 'reviewed receipt claims differ')
 }
 
 async function generate() {

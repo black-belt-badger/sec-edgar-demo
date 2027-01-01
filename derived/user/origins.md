@@ -6,12 +6,12 @@ Could the right version number conceal the wrong source?
 
 ## What to expect
 
-Yes. The installer checks the Demo library and executable against one local archive. It requires the signed Hackage origins of API and Client 0.1.3.0 at revision zero, including the Client internal unit. The reviewed installation used index state `2026-12-30T20:45:55Z`. Its SHA-256 values were
+Yes. The installer checks the Demo library and executable against one local archive. It requires the signed Hackage origins of API and Client 0.1.3.1 at revision zero, including the Client internal unit. The installer pins index state `2027-01-01T13:59:34Z`. Use these SHA-256 values
 
-- API · source `9172111b064d5c3c762634e81c3ddc06e2256e19f08bc7ac5cfc6b5515eb9a82` · Cabal `f65f88349bc7a2f006f07ff681bc24d4bab33d33086d3d25cf5d5ae58db6953e`
-- CLIENT · source `91575975116c94880572a82ab9cc03131cf081ea0981c133db71397dc0624ea5` · Cabal `e992b3d81964a436f91d8b42432d81aa86b577d0cc66b88534caf614e9295828`
+- API · source `d6a1bf163d3430dd5fe39fbec6607d1d80c35ef74b18656a2bd2be2be541e581` · Cabal `385692664dddb99d732fa39ebd38e8cb4c55b677f68614195b955f47a0d73cb0`
+- CLIENT · source `990e813646382276412ec39bb467580c5c330236224c20ad11718ade6146abbf` · Cabal `adf70cb561e5451a8abfa1af5bff36fc48bbf738f2bbec1833686934b1b46eaa`
 
-Match these against `stack.yaml.lock`, the source table in `CONTRIBUTING.md` and the actual installation plan. The local controls below use a synthetic plan. They check the selection and dependency rules without installing. Prepare the separate `ci/install/stack.yaml` dependencies first. The excerpt is from the earlier rehearsal. Require a fresh result for the current tool pin.
+Match these against `stack.yaml.lock`, the source table in `CONTRIBUTING.md` and the actual installation plan. The local controls below use a synthetic plan. They check the selection and dependency rules without installing. Prepare the separate `ci/install/stack.yaml` dependencies first. The first fifteen cases mirror the bounded model. The remaining eight controls test the repository and digests on this plan. A change to only one Client unit conflicts with its sibling before digest comparison.
 
 ## Reproduce from the archive root
 
@@ -35,9 +35,9 @@ selectDescriptor [] = Nothing
 ```text
 O00 selected revision zero
 O01 selected revision zero
-O02 missing rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.0 in Stack lock, no installed receipt
-O03 duplicate rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.0 in Stack lock, no installed receipt
-O04 wrong only rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.0 in Stack lock, no installed receipt
+O02 missing rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.1 in Stack lock, no installed receipt
+O03 duplicate rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.1 in Stack lock, no installed receipt
+O04 wrong only rejected with Expected one revision-zero Cabal descriptor for sec-edgar-api-0.1.3.1 in Stack lock, no installed receipt
 O05 accepted intact origins and dependencies
 O06 rejected with canonical path mismatch, no installed receipt
 O07 rejected with source digest mismatch, no installed receipt
@@ -48,6 +48,14 @@ O11 rejected with Missing dependency Demo library -> API, no installed receipt
 O12 rejected with Missing dependency Demo executable -> library, no installed receipt
 O13 rejected with Missing dependency Demo executable -> API, no installed receipt
 O14 rejected with Missing dependency Demo executable -> Client, no installed receipt
+API source rejected with source digest mismatch, no installed receipt
+Client repository rejected with expected secure Hackage origin, no installed receipt
+Client source rejected with source digest mismatch, no installed receipt
+public source rejected with conflicting origins or revisions for ("sec-edgar-client","0.1.3.1"), no installed receipt
+internal source rejected with conflicting origins or revisions for ("sec-edgar-client","0.1.3.1"), no installed receipt
+Client descriptor rejected with descriptor digest mismatch, no installed receipt
+public descriptor rejected with conflicting origins or revisions for ("sec-edgar-client","0.1.3.1"), no installed receipt
+internal descriptor rejected with conflicting origins or revisions for ("sec-edgar-client","0.1.3.1"), no installed receipt
 ```
 
 ## What could change the result?
@@ -60,4 +68,4 @@ Archive inputs include `stack.yaml.lock`, `ci/VerifyInstall.hs`, `ci/install/sta
 
 ---
 
-Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.0` source preview. Hosting pending.
+Generated from `design/requirements/` and `design/evidence/` with `node scripts/derive.mjs --offline --write`. `sec-edgar-demo-0.1.1.1` source archive.

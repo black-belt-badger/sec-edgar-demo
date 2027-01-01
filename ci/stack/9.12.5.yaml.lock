@@ -5,19 +5,19 @@
 
 packages:
 - completed:
-    hackage: sec-edgar-api-0.1.3.0@sha256:f65f88349bc7a2f006f07ff681bc24d4bab33d33086d3d25cf5d5ae58db6953e,4778
+    hackage: sec-edgar-api-0.1.3.1@sha256:385692664dddb99d732fa39ebd38e8cb4c55b677f68614195b955f47a0d73cb0,6140
     pantry-tree:
-      sha256: 350532bb1938a5eb2230e2f883c0f8bed892109dfb10d84af1e19b14612f3b7d
-      size: 5496
+      sha256: c7d2062e5300219cdd6c41095e264158f0384522d0c40eb43438d7aa9b3adf1c
+      size: 8366
   original:
-    hackage: sec-edgar-api-0.1.3.0@rev:0
+    hackage: sec-edgar-api-0.1.3.1@rev:0
 - completed:
-    hackage: sec-edgar-client-0.1.3.0@sha256:e992b3d81964a436f91d8b42432d81aa86b577d0cc66b88534caf614e9295828,6170
+    hackage: sec-edgar-client-0.1.3.1@sha256:adf70cb561e5451a8abfa1af5bff36fc48bbf738f2bbec1833686934b1b46eaa,7522
     pantry-tree:
-      sha256: 2d26dffee23b1ce67c03beac7d58c1e5ee9c631871f117969d4d9b03bc7768ac
-      size: 6425
+      sha256: cc441ee87f92be892331f36b3c732e621d4e9a48c248d2c4152c07a1da50e7b9
+      size: 9173
   original:
-    hackage: sec-edgar-client-0.1.3.0@rev:0
+    hackage: sec-edgar-client-0.1.3.1@rev:0
 snapshots:
 - completed:
     sha256: 07e9f48f6c4b1441d76363880b901fbddda568661cb0407c3a1a9cb3ca6cfb30
