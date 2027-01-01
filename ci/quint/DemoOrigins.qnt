@@ -13,7 +13,7 @@ module DemoOrigins {
       if (fault == "assume-zero") "revision zero"
       else if (fault == "fallback" and records != []) "revision one"
       else "no unique match"
-    } else if (matches.length() > 1 and fault != "choose-first") "no unique match"
+    } else if (matches.length() > 1 and fault != "choose-first" and fault != "any-revision") "no unique match"
     else if (matches[0] == 0) "revision zero" else "revision one"
   }
 
